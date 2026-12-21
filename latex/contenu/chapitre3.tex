@@ -1,0 +1,362 @@
+\chapter{Architecture technique et technologies}
+\label{chap:architecture}
+
+\section{Introduction}
+
+Ce chapitre décrit la réalisation de la plateforme. Il présente d'abord le moteur de
+simulation et de prédiction, c\oe{}ur du projet, puis le moteur d'IA et l'évaluation
+de l'ensemble. Il détaille ensuite les technologies retenues, l'architecture du système,
+et enfin la planification et l'organisation du travail de l'équipe.
+
+\section{Le moteur de simulation et de prédiction}
+\label{sec:moteur}
+
+\subsection{Organisation du code serveur}
+
+Le code serveur est organisé en modules indépendants, résumés au
+tableau~\ref{tab:modules}. Les routes API restent minces : elles valident les entrées,
+font avancer le monde et délèguent le traitement aux modules métier.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|p{5cm}|p{8cm}|}
+\hline
+\textbf{Module} & \textbf{Rôle} \\
+\hline
+\texttt{shared/contracts.ts} & Types partagés entre le client et le serveur (expédition, alerte, paramètres, état, événements du Copilot) \\
+\texttt{server/sim/world.ts} & Monde simulé : création, avance de l'horloge, incidents, prédictions, alertes, flotte, état \\
+\texttt{server/sim/catalog.ts} & Catalogue des 75 hubs et 83 corridors, distance de haversine \\
+\texttt{server/sim/reroute.ts} & Calcul, classement et application des options de réacheminement \\
+\texttt{server/sim/analytics.ts} & Ponctualité, causes, performance par mode, coûts par corridor, erreur du modèle \\
+\texttt{server/sim/random.ts} & Générateurs pseudo-aléatoires à graine nommée \\
+\texttt{server/sim/telemetry.ts} & Encodage et validation de la télémétrie des moyens de transport \\
+\texttt{server/ml/scorer.ts} & Parcours des arbres, ensemble, explication par ablation \\
+\texttt{server/ai/engine.ts} & Copilot, briefing et résumés, repli en mode Simulation \\
+\texttt{server/ai/tools.ts} & Les dix outils mis à disposition des modèles de langage \\
+\texttt{server/settings.ts}, \texttt{http.ts} & Paramètres et clés en mémoire, schémas de validation, réponses HTTP \\
+\texttt{ml/train.py} & Génération des données, entraînement et export des modèles (hors ligne) \\
+\hline
+\end{tabular}
+\caption{Organisation du code serveur}
+\label{tab:modules}
+\end{table}
+
+\subsection{Un état unique conservé en mémoire}
+
+Le monde est un \textbf{singleton} attaché à l'objet global du processus Node.js : il
+est créé au premier appel d'une route et partagé par toutes les requêtes suivantes.
+Ce choix évite une base de données pour un état entièrement simulé, garantit que toutes
+les routes voient le même réseau, et permet de recréer un monde identique par une
+simple réinitialisation. Les paramètres et les clés d'IA sont conservés de la même
+façon, ce qui garantit qu'une clé n'est jamais écrite sur disque.
+
+\subsection{Avance de l'horloge}
+
+La simulation n'utilise pas de minuterie côté serveur : elle avance \textbf{à la
+demande}. À chaque requête, le temps réel écoulé depuis la requête précédente est
+multiplié par la vitesse choisie (1, 30, 120 ou 600), plafonné à cinq minutes réelles
+pour éviter un rattrapage trop long après une période d'inactivité, puis découpé en pas
+de dix minutes simulées. Cette approche économise les ressources lorsque personne ne
+consulte l'application.
+
+\subsection{Exécution des modèles en TypeScript}
+
+Les quatre modèles exportés représentent 160 arbres de profondeur 4. Chaque arbre est
+stocké sous la forme imbriquée \texttt{[variable, seuil, gauche, droite]}, une feuille
+étant un simple nombre. Le parcours d'un arbre se réduit donc à une boucle de
+comparaisons, ce qui rend la prédiction de toutes les expéditions quasi instantanée.
+
+Deux détails garantissent la fidélité à Python : les valeurs sont converties en nombres
+flottants 32 bits (\texttt{Math.fround}), comme le font LightGBM et XGBoost, et la
+comparaison respecte la convention de chaque bibliothèque (\og $\leq$ \fg{} pour
+LightGBM, \og $<$ \fg{} pour XGBoost). La valeur de base de XGBoost en classification
+est convertie en logit lors de l'export.
+
+\subsection{Le moteur d'IA}
+
+Le moteur d'IA expose dix outils aux modèles de langage : vue d'ensemble du réseau,
+liste et détail des expéditions, application d'un réacheminement, état de la flotte,
+alertes, analyses, météo, informations sur le modèle et modification des paramètres.
+Les deux outils qui modifient l'état ne sont acceptés que si le dernier message de
+l'utilisateur les demande explicitement : une phrase négative (\og n'applique pas \fg{})
+ou ambiguë n'entraîne aucune action.
+
+Le Copilot reçoit aussi une description de l'écran affiché par l'utilisateur et de
+l'élément sélectionné, ce qui lui permet de comprendre des questions comme \og que se
+passe-t-il ici ? \fg{}. Le briefing exécutif et les résumés d'alerte, de télémétrie et
+de réacheminement sont produits sous forme structurée et validée ; si aucun fournisseur
+n'est disponible, une version calculée localement est renvoyée, de sorte que
+l'interface est toujours complète.
+
+\subsection{Évaluation}
+
+\subsubsection{Protocole}
+
+L'évaluation repose sur la suite de tests automatisés (Vitest), exécutée par
+\texttt{npm test}, ainsi que sur la vérification des types (\texttt{tsc --noEmit}) et la
+compilation de production (\texttt{npm run build}). Les tests couvrent quatre axes :
+
+\begin{itemize}
+    \item \textbf{la simulation} : le monde initial est identique d'un démarrage à
+    l'autre et contient les trois causes de retard ; une semaine entière de simulation
+    s'exécute sans erreur, le rattrapage est plafonné et les arrivées sont
+    comptabilisées ;
+    \item \textbf{le réacheminement} : le retard résiduel verrouillé est conservé à
+    travers les rafraîchissements jusqu'à la livraison, et aucune option ne promet une
+    arrivée antérieure à l'horloge courante ;
+    \item \textbf{la parité des modèles} : les 32 cas exportés par Python sont rejoués
+    sur les quatre têtes en TypeScript ;
+    \item \textbf{le Copilot} : distinction des raisons du mode Simulation, gestion des
+    erreurs du fournisseur sans divulguer ses détails, refus des actions négatives ou
+    ambiguës, transmission fidèle de la question et du contexte au modèle.
+\end{itemize}
+
+\subsubsection{Résultats}
+
+Le tableau~\ref{tab:resultats} résume les résultats obtenus.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|p{7cm}|p{6cm}|}
+\hline
+\textbf{Vérification} & \textbf{Résultat} \\
+\hline
+Tests automatisés (2 fichiers) & 24 / 24 réussis \\
+Parité Python / TypeScript & 32 cas $\times$ 4 têtes identiques à $10^{-3}$ près \\
+Vérification des types TypeScript & Aucune erreur \\
+Compilation de production Next.js & Réussie \\
+Erreur absolue moyenne du modèle (simulation, 30 jours) & environ 9 minutes \\
+Taux de ponctualité initial du réseau simulé & 88,5~\% \\
+\hline
+\end{tabular}
+\caption{Résultats de l'évaluation}
+\label{tab:resultats}
+\end{table}
+
+L'erreur absolue moyenne est mesurée dans la simulation, en comparant le dernier retard
+prévu de chaque expédition à son retard réalisé. Comme les modèles sont entraînés sur
+des données synthétiques proches de celles de la simulation, ce chiffre valide la
+chaîne technique mais ne préjuge pas des performances sur des données réelles, qui
+demanderaient un réentraînement.
+
+\section{Technologies utilisées}
+
+\subsection{Application web}
+
+\subsubsection{Next.js}
+Next.js~\cite{NextDocs} est un cadriciel fondé sur React. Son \textit{App Router}
+permet de définir dans un même projet les pages de l'interface et les routes API
+(fichiers \texttt{route.ts} du dossier \texttt{src/app/api}), exécutées côté serveur par Node.js. Le projet
+utilise Next.js~16 : un seul processus sert l'interface et l'API, ce qui simplifie
+fortement le déploiement.
+
+\logotechno{nextjs.png}{0.13\textwidth}{Logo de Next.js}{fig:logo_next}
+
+\subsubsection{React}
+React~\cite{ReactDocs} est une bibliothèque JavaScript de construction d'interfaces à
+base de composants. L'état partagé de l'application (état du réseau, paramètres,
+sélection, notifications) est fourni à tous les composants par un contexte React, qui
+gère aussi le rafraîchissement périodique.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.13\textwidth]{logos/react.png}
+    \caption{Logo de React}
+    \label{fig:logo_react}
+\end{figure}
+
+\subsubsection{TypeScript}
+TypeScript~\cite{TypeScriptDocs} ajoute un typage statique à JavaScript. Les contrats
+d'API étant définis une seule fois et importés par le client comme par le serveur, toute
+incohérence entre les deux est détectée à la compilation.
+
+\logotechno{typescript.png}{0.12\textwidth}{Logo de TypeScript}{fig:logo_ts}
+
+\subsubsection{Node.js}
+Node.js~\cite{NodeJsDocs} est l'environnement d'exécution JavaScript côté serveur qui
+exécute Next.js, le monde simulé et le lanceur de l'application (version 20.9 ou
+supérieure).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.25\textwidth]{logos/nodejs.png}
+    \caption{Logo de Node.js}
+    \label{fig:logo_node}
+\end{figure}
+
+\subsubsection{Autres bibliothèques}
+\begin{itemize}
+    \item \textbf{Tailwind CSS}~\cite{TailwindDocs} pour la mise en forme, avec des
+    variables de thème clair et sombre ;
+    \item \textbf{Recharts}~\cite{RechartsDocs} pour les graphiques des analyses et de
+    la télémétrie ;
+    \item \textbf{world-atlas} et \textbf{topojson-client} pour la géométrie embarquée
+    de la carte mondiale, dessinée en SVG ;
+    \item \textbf{zod}~\cite{ZodDocs} pour la validation de toutes les entrées des
+    routes API et des réponses des modèles de langage ;
+    \item \textbf{lucide-react} pour les icônes, et les polices Inter et JetBrains Mono
+    embarquées via Fontsource.
+\end{itemize}
+
+\subsection{Apprentissage automatique}
+
+\subsubsection{Python}
+Python~\cite{PythonDocs} est utilisé uniquement pour générer les données
+d'entraînement, entraîner les modèles et exporter les artefacts, avec NumPy et
+scikit-learn~\cite{ScikitLearn} pour la séparation des données.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.25\textwidth]{logos/python.png}
+    \caption{Logo de Python}
+    \label{fig:logo_python}
+\end{figure}
+
+\subsubsection{LightGBM et XGBoost}
+LightGBM~\cite{LightGBM} et XGBoost~\cite{XGBoost} sont deux implémentations du
+gradient boosting. LightGBM fait croître ses arbres feuille par feuille et utilise des
+histogrammes pour accélérer l'apprentissage ; XGBoost ajoute une régularisation
+explicite et fait croître ses arbres niveau par niveau. Leurs erreurs n'étant pas
+identiques, la moyenne des deux est généralement plus stable que chacun pris
+séparément.
+
+\logotechno{lightgbm.png}{0.32\textwidth}{Logo de LightGBM}{fig:logo_lgbm}
+\logotechno{xgboost.png}{0.25\textwidth}{Logo de XGBoost}{fig:logo_xgb}
+
+\subsection{Intelligence artificielle générative}
+
+Le Copilot s'appuie, au choix, sur l'API Anthropic~\cite{AnthropicDocs} via son SDK
+TypeScript (modèles Claude, avec appel d'outils) ou sur l'API compatible OpenAI de
+Token Harbor~\cite{TokenHarbor} (modèle DeepSeek V4.1 Flash). Les deux intégrations
+utilisent le même jeu d'outils et les mêmes règles de sécurité.
+
+\subsection{Tests et versionnage}
+
+\subsubsection{Vitest}
+Vitest~\cite{VitestDocs} exécute les tests unitaires et d'intégration en TypeScript,
+sans étape de compilation séparée.
+
+\subsubsection{Git}
+Git~\cite{GitDocs} est le système de gestion de versions utilisé pour le code source,
+hébergé sur GitHub.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.1\textwidth]{logos/git.png}
+    \caption{Logo de Git}
+    \label{fig:logo_git}
+\end{figure}
+
+\section{Architecture du système}
+
+La plateforme suit une architecture en couches, illustrée à la
+figure~\ref{fig:architecture} :
+
+\begin{itemize}
+    \item \textbf{Couche de présentation} : l'interface React, exécutée dans le
+    navigateur, communique uniquement avec les routes API (HTTP, JSON) ; le Copilot
+    reçoit ses réponses en flux NDJSON ;
+    \item \textbf{Couche API} : les routes Next.js valident les entrées avec zod, font
+    avancer le monde et délèguent le traitement ;
+    \item \textbf{Couche métier} : le monde simulé, le moteur de réacheminement, les
+    analyses et les paramètres, conservés dans un singleton en mémoire ;
+    \item \textbf{Prédiction} : le scoreur TypeScript et les artefacts \texttt{trees.json}
+    embarqués lors de la compilation ;
+    \item \textbf{Moteur d'IA} : le Copilot et les résumés, qui ne contactent un
+    fournisseur externe que si une clé a été enregistrée.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuresChapitres/architecture.png}
+    \caption{Architecture générale de la plateforme}
+    \label{fig:architecture}
+\end{figure}
+
+Cette architecture présente trois avantages. L'application se déploie comme un
+\textbf{seul processus} Node.js, sans base de données ni service Python. Le modèle de
+prédiction peut être \textbf{réentraîné} et remplacé en régénérant un simple fichier
+JSON, sans modifier le code. Enfin, l'application reste \textbf{entièrement
+utilisable hors ligne} : seul le moteur d'IA peut communiquer avec un service externe,
+et uniquement lorsque l'utilisateur l'a configuré.
+
+Le lanceur fourni (\texttt{npm run launch}, ou les scripts \texttt{launch.sh},
+\texttt{launch.command} et \texttt{launch.bat}) installe les dépendances manquantes,
+recompile l'application si les sources ont changé, choisit le premier port libre à
+partir de 3000, vérifie la route \texttt{/api/health} et ouvre le navigateur.
+
+\section{Planification du projet}
+
+\subsection{Diagramme de Gantt}
+
+Le planning prévisionnel répartit le projet en une phase de cadrage et d'étude de
+l'existant, une phase de conception, quatre sprints de deux semaines, puis une phase de
+tests, de documentation et de rédaction. La figure~\ref{fig:gantt} illustre ce
+planning.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figuresChapitres/gantt_planning.png}
+    \caption{Diagramme de Gantt du planning prévisionnel}
+    \label{fig:gantt}
+\end{figure}
+
+\subsection{Organisation du travail (Kanban)}
+
+Le suivi de l'avancement s'appuie sur un tableau Kanban organisé en trois colonnes
+(\textit{À faire}, \textit{En cours}, \textit{Terminé}). Chaque carte correspond à une
+tâche d'un sprint et indique le membre qui en est responsable. La
+figure~\ref{fig:kanban} présente l'état du tableau en fin de projet : les
+fonctionnalités des quatre sprints sont terminées, le rapport et la soutenance sont en
+cours, et les perspectives d'évolution forment le reste du backlog.
+
+\capture{kanban.png}{Tableau Kanban du projet en fin de projet}{fig:kanban}
+
+\subsection{Répartition des tâches}
+
+La répartition des tâches suit les profils des deux membres : le génie logiciel pour
+Marwane Amal, l'ingénierie des données et l'IA pour Mohamed Amine Belguerouani. Le
+tableau~\ref{tab:repartition} la détaille ; le cadrage, la conception UML, le rapport et
+la soutenance ont été réalisés ensemble.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|p{3.6cm}|p{9.4cm}|}
+\hline
+\textbf{Membre} & \textbf{Tâches principales} \\
+\hline
+\makecell[l]{Marwane Amal\\\textit{(génie logiciel)}} &
+Architecture Next.js et organisation du code ; routes API, validation zod et contrats
+partagés ; moteur de simulation (hubs, corridors, incidents, météo, horloge) ; moteur
+de réacheminement et verrouillage du retard résiduel ; alertes ; interface React
+(tableau de bord, carte mondiale, expéditions, flotte, paramètres, thèmes) ; tests de
+la simulation ; lanceur multiplateforme. \\
+\hline
+\makecell[l]{Mohamed Amine\\Belguerouani\\\textit{(données et IA)}} &
+Génération des données synthétiques et choix des variables ; entraînement des modèles
+LightGBM et XGBoost ; export des arbres et scoreur TypeScript ; tests de parité ;
+explication par ablation ; analyses et erreur du modèle ; moteur d'IA (outils, Claude,
+DeepSeek via Token Harbor, mode Simulation, garde-fous) ; tests du Copilot. \\
+\hline
+Travail commun & Cahier des charges, étude de l'existant, conception UML, rapport et
+soutenance. \\
+\hline
+\end{tabular}
+\caption{Répartition des tâches au sein de l'équipe}
+\label{tab:repartition}
+\end{table}
+
+\section{Conclusion}
+
+Ce chapitre a détaillé la réalisation du moteur de simulation et de prédiction -- état
+en mémoire, avance de l'horloge à la demande, exécution fidèle des arbres en TypeScript
+-- et du moteur d'IA, ainsi que leur évaluation. Il a présenté les technologies
+retenues et l'architecture du système, qui tient en un seul processus utilisable hors
+ligne, puis l'organisation du travail de l'équipe. Le chapitre suivant présente la mise
+en \oe{}uvre de la plateforme à travers ses principales interfaces.

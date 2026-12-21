@@ -1,0 +1,42 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markboth{Abstract}{}
+
+\noindent\textbf{Context.} This report is part of the end-of-year project (PFA) of the
+second year of the Computer Science and Networks engineering program at EMSI Tangier.
+In international freight, a delay is often only noticed on arrival, even though it
+could have been anticipated from signals available during the trip: terminal
+congestion, weather, corridor traffic or a customs hold. Operations teams lack a single
+tool that gathers these signals, estimates the risk of delay and suggests corrective
+actions.
+
+\vspace{0.3cm}
+\noindent\textbf{Objective.} The project aims to design and build Logitrack, a web
+\textit{control tower} that tracks, in real time, a simulated freight network of 75
+hubs, 83 sea, air and road corridors, 135 transport assets and about 250 shipments. For
+each shipment, the platform predicts the delay and the probability of late delivery,
+explains the drivers of that delay, raises alerts, compares costed rerouting options
+and provides a conversational assistant (Copilot).
+
+\vspace{0.3cm}
+\noindent\textbf{Method.} Four gradient-boosted tree models (LightGBM and XGBoost,
+regression and classification) are trained in Python on 60,000 synthetic trips, then
+exported to JSON and evaluated directly in TypeScript, with no Python dependency in
+production; a parity test ensures that both implementations give the same results. The
+application is built with Next.js (React and API routes), a deterministic simulation
+engine kept in server memory, and shared API contracts validated with zod. The Copilot
+uses a large language model (Claude or DeepSeek) when the user provides a key, and
+runs in Simulation mode, with no external service, otherwise. The project followed an
+agile approach.
+
+\vspace{0.3cm}
+\noindent\textbf{Results.} The delivered platform covers the whole operations workflow:
+monitoring, shipment details and explanations, rerouting, alerts, performance analytics
+and the Copilot. All 24 automated tests pass, including the parity check on 32 cases
+between the Python models and their TypeScript execution; in the simulation, the live
+model's mean absolute error is about 9 minutes. The application starts with a single command, works offline and was checked in both
+light and dark themes.
+
+\vspace{0.5cm}
+\noindent \textbf{Keywords:} Logistics control tower, Freight tracking, Delay
+prediction, Gradient boosting, LightGBM, XGBoost, Generative AI, Next.js.

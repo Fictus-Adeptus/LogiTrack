@@ -1,0 +1,373 @@
+\chapter{Contexte général et étude de l'existant}
+\label{chap:contexte}
+
+\section{Introduction}
+
+Ce chapitre présente le contexte général dans lequel s'inscrit ce projet : le cadre
+académique du PFA, le fonctionnement du transport international de fret, les causes
+des retards et le concept de tour de contrôle logistique, ainsi que l'apport de
+l'apprentissage automatique et de l'IA générative à l'exploitation. Il formule ensuite
+la problématique et les objectifs du projet, puis présente une étude de l'existant en
+deux volets -- les outils disponibles et les approches de prédiction des retards -- qui
+justifie les choix retenus. Il se termine par une analyse SWOT et la méthodologie de
+travail adoptée.
+
+\section{Cadre du projet}
+
+\subsection{L'établissement}
+
+L'École Marocaine des Sciences de l'Ingénieur (EMSI) est une école d'ingénieurs privée
+présente dans plusieurs villes du Maroc. Le présent projet a été réalisé au sein du
+campus de Tanger, dans la filière Ingénierie Informatique et Réseaux (IIR).
+
+\subsection{Le Projet de Fin d'Année}
+
+Le Projet de Fin d'Année (PFA) est un projet mené en équipe durant la deuxième année du
+cycle d'ingénieur. Il permet aux étudiants d'appliquer, sur un sujet concret, l'ensemble
+des étapes d'un projet logiciel : analyse du besoin, rédaction d'un cahier des charges,
+conception, développement, tests et présentation des résultats lors d'une soutenance.
+
+\subsection{L'équipe}
+
+Le projet a été réalisé par une équipe de deux étudiants aux profils
+complémentaires :
+
+\begin{itemize}
+    \item \textbf{Marwane Amal}, orienté \textbf{génie logiciel} : architecture de
+    l'application, développement web, moteur de simulation et tests ;
+    \item \textbf{Mohamed Amine Belguerouani}, orienté \textbf{ingénierie des données
+    et intelligence artificielle} : données, modèles de prédiction et intégration des
+    modèles de langage.
+\end{itemize}
+
+\section{Contexte}
+
+\subsection{Le transport international de fret}
+
+Une expédition internationale emprunte un ou plusieurs \textbf{modes de transport} :
+maritime (porte-conteneurs, lent mais peu coûteux et adapté aux gros volumes), aérien
+(rapide mais cher, réservé aux marchandises urgentes ou de forte valeur) et routier
+(pour les trajets continentaux et les acheminements terminaux). Elle relie des
+\textbf{hubs} -- ports, aéroports, plateformes logistiques -- par des
+\textbf{corridors}, et elle est confiée à un \textbf{moyen de transport} (navire,
+avion, camion) qui peut porter plusieurs expéditions à la fois.
+
+Chaque expédition est soumise à un engagement de délai (SLA) : une heure d'arrivée
+prévue a été promise au client. Une livraison est considérée comme tardive lorsque son
+retard dépasse un seuil convenu, par exemple soixante minutes.
+
+\subsection{Les causes des retards}
+
+Les retards proviennent de facteurs nombreux et souvent combinés :
+
+\begin{itemize}
+    \item \textbf{la congestion des hubs} : file d'attente des navires à quai, temps de
+    séjour (\textit{dwell time}) des marchandises dans le terminal ;
+    \item \textbf{la météo} : tempêtes, mers agitées ou fronts orageux, qui obligent un
+    navire à rester au mouillage ou ralentissent un vol ;
+    \item \textbf{le trafic} sur le corridor, en particulier routier ;
+    \item \textbf{les formalités} : retenue en douane, marchandises dangereuses ou
+    réfrigérées qui demandent un traitement particulier ;
+    \item \textbf{la fiabilité du transporteur} et les glissements de planning
+    accumulés depuis le départ.
+\end{itemize}
+
+Aucun de ces facteurs ne suffit seul à prédire un retard : c'est leur combinaison,
+pour une expédition donnée et à un instant donné, qui détermine le risque.
+
+\subsection{La tour de contrôle logistique}
+
+Une \textbf{tour de contrôle} (\textit{control tower}) est un outil de supervision qui
+donne aux équipes d'exploitation une vision de bout en bout de leur réseau : où se
+trouvent les expéditions et les moyens de transport, quel est l'état des hubs et des
+corridors, quelles expéditions risquent d'être en retard et quelles actions peuvent
+être engagées. Elle se distingue d'un simple suivi de position par trois
+capacités : \textbf{anticiper} (prédire un retard avant qu'il ne survienne),
+\textbf{expliquer} (dire pourquoi) et \textbf{recommander} (proposer une action et en
+chiffrer l'effet).
+
+\subsection{L'apport de l'apprentissage automatique et de l'IA générative}
+
+L'apprentissage automatique (\textit{machine learning}) permet d'apprendre, à partir
+d'exemples de trajets passés, la relation entre les caractéristiques d'une expédition
+et son retard final. Sur des données tabulaires comme celles de la logistique, les
+\textbf{arbres de décision boostés par gradient}~\cite{Friedman2001} -- en particulier
+les bibliothèques XGBoost~\cite{XGBoost} et LightGBM~\cite{LightGBM} -- figurent parmi
+les méthodes les plus performantes, tout en restant rapides à exécuter.
+
+Les \textbf{grands modèles de langage} (LLM) ouvrent un autre usage : permettre à un
+opérateur de poser une question en langage naturel (\og quelles expéditions sont les
+plus en retard en ce moment ? \fg{}) et d'obtenir une réponse rédigée, fondée sur les
+données réelles du réseau grâce à l'appel d'outils (\textit{tool use}).
+
+\section{Problématique}
+
+Les équipes d'exploitation se heurtent à plusieurs difficultés que le simple suivi de
+position des expéditions ne suffit pas à résoudre.
+
+\paragraph{1. Les retards sont découverts trop tard.}
+Sans estimation anticipée, le retard n'apparaît qu'au moment où l'heure d'arrivée
+prévue est dépassée. Il est alors trop tard pour réserver un créneau prioritaire au
+terminal ou pour réacheminer la marchandise.
+
+\paragraph{2. Les signaux sont dispersés.}
+La position du navire, la congestion du port de destination, les cellules
+météorologiques et l'état de la douane proviennent de sources différentes. Les
+combiner mentalement pour des centaines d'expéditions n'est pas réaliste.
+
+\paragraph{3. Une prédiction non expliquée n'est pas exploitable.}
+Un score de risque seul ne dit pas quoi faire : l'opérateur doit savoir si le retard
+vient de la météo, de la file d'attente au terminal ou du trafic pour choisir la bonne
+action.
+
+\paragraph{4. Les options de réacheminement ne sont pas chiffrées.}
+Accélérer le traitement, réserver un poste à quai prioritaire, passer par une autre
+passerelle ou changer de corridor : chaque option a un coût et un gain de temps
+différents, rarement comparés de façon systématique.
+
+\medskip
+La problématique du projet peut donc se formuler ainsi :
+
+\begin{center}
+\fbox{\parbox{0.9\textwidth}{\centering\textit{Comment rassembler, dans une tour de
+contrôle unique, le suivi en temps réel d'un réseau de fret, une prédiction expliquée
+des retards fondée sur l'apprentissage automatique et une aide à la décision chiffrée,
+complétée par un assistant conversationnel, tout en restant utilisable sans
+dépendance à un service externe ?}}}
+\end{center}
+
+\section{Objectifs du projet}
+
+Le projet vise à répondre à cette problématique à travers les objectifs
+suivants :
+
+\begin{itemize}
+    \item \textbf{Simuler un réseau de fret réaliste} : hubs, corridors, moyens de
+    transport, expéditions, météo et incidents, avec une horloge accélérable et des
+    résultats reproductibles ;
+    \item \textbf{Prédire les retards} : estimer, pour chaque expédition en cours, le
+    retard en minutes et la probabilité de dépasser le seuil de retard, à l'aide de
+    modèles LightGBM et XGBoost ;
+    \item \textbf{Expliquer les prédictions} : indiquer les principaux facteurs qui
+    contribuent au retard prévu d'une expédition ;
+    \item \textbf{Alerter} : créer automatiquement une alerte lorsqu'une expédition
+    devient à risque, et notifier l'opérateur ;
+    \item \textbf{Recommander des actions} : proposer des options de réacheminement
+    avec leur gain de temps, leur coût et le risque résiduel, et appliquer l'option
+    choisie ;
+    \item \textbf{Analyser la performance} : ponctualité, causes des retards, coût des
+    retards par corridor, erreur du modèle ;
+    \item \textbf{Assister l'opérateur} : un Copilot conversationnel fondé sur les
+    données du réseau, fonctionnel même sans clé d'API.
+\end{itemize}
+
+\section{Étude de l'existant}
+
+L'étude de l'existant est menée en deux volets : les \textbf{outils} déjà utilisés par
+les équipes d'exploitation, puis les \textbf{approches} de prédiction des retards.
+
+\subsection{Outils existants}
+
+\subsubsection{Tableurs et suivi manuel}
+De nombreuses équipes suivent encore leurs expéditions dans des tableurs alimentés par
+les notifications des transporteurs. Cette approche est souple et gratuite, mais elle
+ne donne aucune vision cartographique, aucune prédiction et dépend entièrement de la
+vigilance des opérateurs.
+
+\subsubsection{Logiciels de gestion du transport (TMS)}
+Les TMS gèrent la planification, la réservation et la facturation des transports. Ils
+sont centrés sur l'exécution administrative des expéditions plutôt que sur l'anticipation
+des perturbations, et leurs fonctions de visibilité se limitent souvent aux événements
+déclarés par les transporteurs.
+
+\subsubsection{Plateformes de visibilité en temps réel}
+Des plateformes spécialisées agrègent les positions des navires, avions et camions et
+calculent des heures d'arrivée estimées. Elles sont puissantes, mais destinées aux
+grandes entreprises, payantes, et leurs modèles de prédiction ne sont pas expliqués à
+l'utilisateur ; les actions de réacheminement restent à décider en dehors de l'outil.
+
+\subsubsection{Assistants conversationnels généralistes}
+Un assistant fondé sur un LLM peut commenter une situation logistique, mais il n'a pas
+accès aux données du réseau : ses réponses ne reposent pas sur l'état réel des
+expéditions, et il peut inventer des valeurs plausibles mais fausses.
+
+\subsubsection{Synthèse des outils}
+
+Le tableau~\ref{tab:comparatif} compare ces catégories d'outils selon les difficultés
+identifiées dans la problématique.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{4.2cm}|c|c|c|c|c|}
+\hline
+\textbf{Outil} & \makecell{\textbf{Vue}\\\textbf{unifiée}} & \makecell{\textbf{Prédic-}\\\textbf{tion}} & \makecell{\textbf{Explica-}\\\textbf{tion}} & \makecell{\textbf{Options}\\\textbf{chiffrées}} & \makecell{\textbf{Assistant}\\\textbf{fondé sur}\\\textbf{les données}} \\
+\hline
+Tableurs, suivi manuel & -- & -- & -- & -- & -- \\
+TMS & Partielle & -- & -- & -- & -- \\
+Plateformes de visibilité & Oui & Oui & -- & -- & Variable \\
+Assistants généralistes & -- & -- & -- & -- & -- \\
+\hline
+\textbf{Logitrack} & \textbf{Oui} & \textbf{Oui} & \textbf{Oui} & \textbf{Oui} & \textbf{Oui} \\
+\hline
+\end{tabular}
+\caption{Comparaison des outils existants}
+\label{tab:comparatif}
+\end{table}
+
+\subsection{Approches de prédiction des retards}
+\label{sec:approches_prediction}
+
+\subsubsection{Règles et seuils fixes}
+L'approche la plus simple ajoute au temps de trajet prévu des marges fixes selon le
+mode ou le corridor, ou déclenche une alerte lorsqu'un indicateur (par exemple la
+congestion du port) dépasse un seuil. Elle est transparente, mais ne tient pas compte
+de la combinaison des facteurs.
+
+\subsubsection{Régression linéaire et logistique}
+Ces modèles statistiques classiques estiment le retard comme une somme pondérée des
+variables. Ils sont rapides et interprétables, mais supposent des relations linéaires,
+alors que l'effet d'une tempête ou d'une retenue en douane est fortement non linéaire et
+dépend des autres facteurs.
+
+\subsubsection{Arbres de décision boostés par gradient}
+Le \textit{gradient boosting}~\cite{Friedman2001} construit successivement des arbres de
+décision peu profonds, chacun corrigeant les erreurs des précédents. XGBoost~\cite{XGBoost}
+et LightGBM~\cite{LightGBM} en sont les implémentations de référence. Ces modèles
+capturent les interactions entre variables, s'accommodent de variables hétérogènes sans
+normalisation et donnent d'excellents résultats sur des données tabulaires. Un modèle
+entraîné se résume à un ensemble d'arbres, c'est-à-dire de comparaisons et de valeurs :
+il peut donc être exporté et exécuté dans n'importe quel langage.
+
+\subsubsection{Réseaux de neurones profonds}
+Les réseaux récurrents ou à base de \textit{transformers} peuvent exploiter des séries
+temporelles de positions. Ils demandent toutefois beaucoup de données, une
+infrastructure d'exécution plus lourde, et leurs prédictions sont plus difficiles à
+expliquer.
+
+\subsubsection{Synthèse des approches}
+
+Le tableau~\ref{tab:approches} résume les forces et faiblesses de ces approches pour le
+contexte du projet.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{3.6cm}|c|c|c|c|}
+\hline
+\textbf{Approche} & \makecell{\textbf{Effets non}\\\textbf{linéaires}} & \makecell{\textbf{Explica-}\\\textbf{bilité}} & \makecell{\textbf{Coût}\\\textbf{d'exécution}} & \makecell{\textbf{Données}\\\textbf{nécessaires}} \\
+\hline
+Règles et seuils & Faible & Élevée & Très faible & Aucune \\
+Régression linéaire & Faible & Élevée & Très faible & Faibles \\
+Gradient boosting & Élevée & Moyenne & Faible & Moyennes \\
+Réseaux profonds & Élevée & Faible & Élevé & Importantes \\
+\hline
+\end{tabular}
+\caption{Comparaison des approches de prédiction des retards}
+\label{tab:approches}
+\end{table}
+
+\subsection{Choix de l'approche}
+
+Le projet retient le \textbf{gradient boosting}, sous la forme de deux familles de
+modèles -- LightGBM et XGBoost -- utilisables seules ou combinées en
+\textbf{ensemble} (moyenne des deux). Chaque famille comporte deux \og têtes \fg{} :
+
+\begin{itemize}
+    \item une tête de \textbf{régression}, qui prédit le retard en minutes ;
+    \item une tête de \textbf{classification}, qui prédit la probabilité que le retard
+    atteigne le seuil de soixante minutes.
+\end{itemize}
+
+Pour compenser leur explicabilité moyenne, chaque prédiction est accompagnée d'une
+\textbf{explication par ablation} : on remplace successivement chaque facteur de risque
+par une valeur de référence \og normale \fg{} et on mesure de combien le retard prévu
+diminue. Enfin, les arbres sont exportés en JSON et évalués directement par
+l'application TypeScript : Python n'est nécessaire que pour réentraîner les modèles.
+
+\section{Limites observées et apport du projet}
+
+\subsection{Limites observées}
+
+\begin{enumerate}
+    \item Les outils accessibles (tableurs, TMS) ne prédisent pas les retards ;
+    \item Les plateformes qui prédisent ne justifient pas leurs estimations et ne
+    proposent pas d'actions chiffrées ;
+    \item Les assistants conversationnels généralistes n'ont pas accès aux données
+    opérationnelles ;
+    \item Les solutions existantes dépendent d'abonnements et de services externes.
+\end{enumerate}
+
+\subsection{Ce qu'apporte la solution proposée}
+
+\begin{enumerate}
+    \item Une \textbf{vue unifiée} : carte mondiale, indicateurs clés, hubs, flotte et
+    expéditions sur une même interface ;
+    \item Une \textbf{prédiction expliquée} : retard prévu, probabilité, niveau de
+    risque et principaux facteurs, recalculés en continu ;
+    \item Une \textbf{aide à la décision chiffrée} : cinq options de réacheminement
+    comparées en retard résiduel, coût et probabilité de retard, avec une option
+    recommandée selon la priorité choisie (temps, coût ou risque) ;
+    \item Un \textbf{Copilot fondé sur les données} : il interroge le réseau au moyen
+    d'outils et n'effectue une action (réacheminement, changement de paramètre) que sur
+    demande explicite ;
+    \item Un \textbf{fonctionnement autonome} : simulation, modèles, polices et
+    géométrie de la carte sont embarqués ; les clés d'IA sont facultatives.
+\end{enumerate}
+
+\clearpage
+\section{Analyse SWOT}
+
+Le tableau~\ref{tab:swot} synthétise les forces, faiblesses, opportunités et menaces
+identifiées pour le projet.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{|p{6.3cm}|p{6.3cm}|}
+\hline
+\textbf{Forces} & \textbf{Faiblesses} \\
+\hline
+Prédiction par ensemble LightGBM / XGBoost, exécutée sans Python en production &
+Modèles entraînés sur des données synthétiques, et non sur des trajets réels \\
+Explication des prédictions et options de réacheminement chiffrées &
+État conservé en mémoire : il est perdu au redémarrage du serveur \\
+Fonctionnement complet sans clé d'API (mode Simulation) &
+Pas encore de gestion des comptes et des rôles \\
+Simulation déterministe et reproductible, testée automatiquement &
+Durée limitée à un semestre, en parallèle des cours \\
+\hline
+\textbf{Opportunités} & \textbf{Menaces} \\
+\hline
+Croissance des flux logistiques autour de Tanger Med &
+Concurrence de plateformes de visibilité établies \\
+Disponibilité de données ouvertes (positions AIS, météo) &
+Accès payant ou restreint aux données réelles des transporteurs \\
+Progrès rapides des LLM capables d'appeler des outils &
+Évolution des API et des tarifs des fournisseurs d'IA \\
+\hline
+\end{tabular}
+\caption{Analyse SWOT du projet}
+\label{tab:swot}
+\end{table}
+
+\section{Méthodologie de travail}
+
+Le projet suit une démarche agile inspirée de \textbf{Scrum}, en sprints de deux
+semaines. Chaque sprint commence par le choix des tâches à réaliser et se termine par
+une démonstration de ce qui a été livré. Le suivi quotidien des tâches se fait sur un
+tableau \textbf{Kanban} à trois colonnes : \textit{À faire}, \textit{En cours} et
+\textit{Terminé}. Le code est versionné avec Git et hébergé sur GitHub ; chaque membre
+relit les modifications de l'autre avant leur intégration, et la suite de tests est
+exécutée avant chaque publication.
+
+\section{Conclusion}
+
+Ce chapitre a posé le cadre du projet et formulé sa problématique : rassembler dans une
+tour de contrôle unique le suivi d'un réseau de fret, une prédiction expliquée des
+retards et une aide à la décision chiffrée, complétée par un assistant conversationnel.
+L'étude de l'existant a montré les limites des outils actuels et comparé les approches
+de prédiction, ce qui justifie le choix du gradient boosting, exporté et exécuté
+directement dans l'application. Le chapitre suivant présente l'analyse des besoins et
+la modélisation du système.

@@ -1,0 +1,29 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam state {
+  BackgroundColor #F5F8FF
+  BorderColor #4A6FA5
+}
+hide empty description
+
+[*] --> EnTransit : createTrip()
+[*] --> EnAttente : perturbation sévère\nà l'ouverture
+
+state "In Transit" as EnTransit
+state "On Hold" as EnAttente : retenue météo (ancre),\ntrafic ou douane
+state "Au terminal" as Terminal : attente de la porte\n(gateAt)
+state "Retard verrouillé" as Verrou : residualLock défini
+state "Delivered" as Livre
+state "Archivée" as Archive
+
+EnTransit --> EnAttente : incident sur la voie\nou le hub de destination
+EnAttente --> EnTransit : fin de la retenue\n(holdUntil atteint)
+EnTransit --> Terminal : progression = 100 %
+Terminal --> Livre : porte confirmée\n(retard réalisé)
+EnTransit --> Verrou : réacheminement appliqué
+EnAttente --> Verrou : réacheminement appliqué\n(lève la retenue)
+Verrou --> Livre : arrivée prévue atteinte
+Livre --> Archive : 36 h après la livraison\n(nouveau trajet créé)
+Archive --> [*]
+@enduml

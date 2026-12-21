@@ -1,0 +1,46 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+skinparam BoxPadding 8
+autonumber
+actor "Opérateur" as Op
+participant "Interface\n(React)" as FE
+participant "Route API\n/api/tick" as API
+participant "Monde simulé\n(singleton World)" as W
+participant "Scoreur ML\n(arbres)" as ML
+participant "Paramètres\n(mémoire)" as S
+
+== Chargement initial ==
+Op -> FE : Ouvre Logitrack
+FE -> API : GET /api/state, /api/settings, /api/analytics
+API -> W : world() (créé au premier appel)
+W --> API : État : expéditions, flotte, hubs, KPI
+API --> FE : 200 OK (JSON)
+FE --> Op : Tableau de bord et carte
+
+== Boucle de rafraîchissement (toutes les 1,5 s) ==
+loop tant que l'onglet est visible
+  FE -> API : GET /api/tick?alertsVersion=v
+  API -> S : readSettings()
+  API -> W : advance(maintenant, paramètres)
+  W -> W : Temps écoulé × vitesse\n(plafonné à 5 min réelles)
+  loop pas de 10 min simulées
+    W -> W : Incidents, météo,\nprogression, arrivées
+  end
+  loop pour chaque expédition en transit
+    W -> ML : score(21 variables, modèle)
+    ML --> W : retard prévu, probabilité
+    W -> W : Niveau de risque, cause principale
+  end
+  W -> W : Synchronise les alertes\n(alertsVersion++)
+  W --> API : État
+  alt version d'alertes inchangée
+    API --> FE : État sans liste d'alertes
+  else nouvelles alertes
+    API --> FE : État + alertes
+    FE --> Op : Notification (si gravité ≥ seuil)
+  end
+end
+@enduml

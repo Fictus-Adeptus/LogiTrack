@@ -1,0 +1,55 @@
+\chapter*{Introduction Générale}
+\label{chapter:introduction}
+\addcontentsline{toc}{chapter}{Introduction}
+\markboth{Introduction Générale}{}
+
+Dans le cadre de la formation d'ingénieur en Informatique et Réseaux à l'École Marocaine
+des Sciences de l'Ingénieur (EMSI), les étudiants de deuxième année du cycle d'ingénieur
+réalisent un Projet de Fin d'Année (PFA). Ce projet, mené en équipe, a pour but de
+mettre en pratique les connaissances acquises -- conception, développement web,
+apprentissage automatique, gestion de projet -- sur un problème concret, de la
+rédaction du cahier des charges jusqu'à la livraison d'une application fonctionnelle.
+
+Le transport international de marchandises repose sur des chaînes longues et
+interdépendantes : un conteneur parti de Shanghai traverse plusieurs océans, transite
+par des terminaux portuaires encombrés, attend parfois un dédouanement, avant d'être
+remis au client. À chacune de ces étapes, un incident -- tempête, congestion,
+embouteillage routier, contrôle douanier -- peut décaler l'arrivée. Pour les
+entreprises, chaque heure de retard a un coût : pénalités contractuelles, ruptures de
+stock, ou marchandises périssables dégradées. Ce sujet est particulièrement concret au
+Maroc, où le port de Tanger Med, l'un des plus grands de Méditerranée, relie l'Europe,
+l'Afrique et l'Asie.
+
+Les équipes d'exploitation suivent pourtant encore souvent leurs expéditions à partir
+de tableaux et de notifications dispersées, et découvrent les retards lorsqu'ils sont
+déjà effectifs. L'idée d'une \textbf{tour de contrôle logistique} est de regrouper en un
+seul écran la position des expéditions et des moyens de transport, l'état du réseau, et
+surtout une estimation anticipée du risque de retard, afin d'agir avant que le retard
+ne se produise.
+
+Le projet Logitrack répond à ce besoin. Il s'agit d'une application web qui suit un
+réseau mondial de fret simulé, prédit pour chaque expédition le retard attendu et la
+probabilité de livraison tardive à l'aide de modèles d'apprentissage automatique,
+explique les facteurs de ce retard, propose des options de réacheminement chiffrées et
+offre un assistant conversationnel capable de répondre aux questions de l'opérateur à
+partir des données du réseau.
+
+Ce rapport s'organise en quatre chapitres.
+
+Le \textbf{premier chapitre} présente le contexte général du projet -- le transport
+de fret, les causes des retards et le concept de tour de contrôle --, la problématique
+et les objectifs, puis une étude de l'existant portant à la fois sur les outils
+disponibles et sur les approches de prédiction des retards, qui justifie les choix
+retenus.
+
+Le \textbf{deuxième chapitre} détaille l'analyse des besoins, puis la conception du
+système : diagramme de cas d'utilisation, modélisation de la simulation et de la
+prédiction, diagramme d'états, diagrammes d'activité et de séquence, et modèle de
+données.
+
+Le \textbf{troisième chapitre} décrit la réalisation du moteur de simulation et de
+prédiction et son évaluation, les technologies mobilisées, l'architecture du système,
+ainsi que la planification et l'organisation du travail.
+
+Le \textbf{quatrième chapitre} présente, par des captures d'écran, la mise en \oe{}uvre
+de la plateforme.

@@ -1,0 +1,10 @@
+var R=require("../../../chunks/[turbopack]_runtime.js")("server/app/api/analytics/route.js")
+R.c("server/chunks/_02f41h633xpjj._.js")
+R.c("server/chunks/_0qzozrcycd951._.js")
+R.c("server/chunks/[root-of-the-server]__1ae58edk2sek6._.js")
+R.c("server/chunks/_0ec_owo99-we7._.js")
+R.c("server/chunks/[root-of-the-server]__0qelcje51lms4._.js")
+R.c("server/chunks/_0-ne-bwuvd_6w._.js")
+R.c("server/chunks/_next-internal_server_app_api_analytics_route_actions_mjs_14hy3yob9w3av._.js")
+R.m(32424)
+module.exports=R.m(32424).exports

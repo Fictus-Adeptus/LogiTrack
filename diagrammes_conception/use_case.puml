@@ -1,0 +1,73 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam usecase {
+  BackgroundColor #F5F8FF
+  BorderColor #4A6FA5
+}
+actor "Opérateur\nlogistique" as Op
+actor "Responsable\ndes opérations" as Resp
+actor "Fournisseur IA\n<<externe>>\n(Claude / DeepSeek)" as IA
+actor "Horloge de\nsimulation\n<<système>>" as Clock
+
+rectangle "Logitrack : tour de contrôle du fret" {
+  package "Supervision" {
+    usecase "Consulter le tableau\nde bord (KPI, carte)" as UC_Dash
+    usecase "Filtrer les expéditions\npar hub" as UC_Hub
+    usecase "Suivre la flotte\n(télémétrie)" as UC_Fleet
+  }
+  package "Expéditions" {
+    usecase "Rechercher / filtrer\nles expéditions" as UC_List
+    usecase "Consulter le détail\nd'une expédition" as UC_Detail
+    usecase "Voir les facteurs\nde retard (explication)" as UC_Drivers
+    usecase "Comparer les options\nde réacheminement" as UC_Opts
+    usecase "Appliquer un\nréacheminement" as UC_Reroute
+  }
+  package "Alertes" {
+    usecase "Consulter les alertes" as UC_Alerts
+    usecase "Acquitter / résoudre\nune alerte" as UC_Ack
+    usecase "Obtenir un résumé IA\nde l'alerte" as UC_Brief
+  }
+  package "Analyse et assistance" {
+    usecase "Consulter les analyses\n(ponctualité, causes,\ncoûts par corridor)" as UC_Ana
+    usecase "Dialoguer avec\nle Copilot" as UC_Copilot
+    usecase "Générer un\nbriefing opérationnel" as UC_Briefing
+  }
+  package "Administration" {
+    usecase "Régler les paramètres\n(modèle, seuils, priorité)" as UC_Set
+    usecase "Gérer les clés API IA" as UC_Key
+    usecase "Tester la connexion IA" as UC_Test
+    usecase "Changer la vitesse /\nréinitialiser la simulation" as UC_Sim
+  }
+  usecase "Faire avancer le monde\n(prédire, alerter)" as UC_Tick
+}
+
+Op --> UC_Dash
+Op --> UC_Fleet
+Op --> UC_List
+Op --> UC_Detail
+Op --> UC_Alerts
+Op --> UC_Ana
+Op --> UC_Copilot
+Op --> UC_Briefing
+Op <|-- Resp
+
+UC_Dash <.. UC_Hub : <<extend>>
+UC_Detail ..> UC_Drivers : <<include>>
+UC_Detail <.. UC_Opts : <<extend>>
+UC_Opts <.. UC_Reroute : <<include>>
+UC_Alerts <.. UC_Ack : <<extend>>
+UC_Alerts <.. UC_Brief : <<extend>>
+
+Resp --> UC_Set
+Resp --> UC_Key
+Resp --> UC_Sim
+UC_Key <.. UC_Test : <<extend>>
+
+UC_Copilot --> IA
+UC_Brief --> IA
+UC_Briefing --> IA
+Clock --> UC_Tick
+@enduml

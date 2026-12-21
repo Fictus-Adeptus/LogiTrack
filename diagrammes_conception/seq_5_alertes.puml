@@ -1,0 +1,45 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+autonumber
+actor "Opérateur" as Op
+participant "Interface\n(React)" as FE
+participant "Routes API\n/api/alerts/[id]" as API
+participant "Moteur IA" as ENG
+participant "Monde simulé" as W
+
+== Création automatique (à chaque rafraîchissement) ==
+W -> W : probabilité ≥ seuil « à risque » ?
+alt oui et pas encore d'alerte
+  W -> W : Crée ALT-… (gravité selon la probabilité)\net incrémente alertsVersion
+else expédition livrée ou probabilité redevenue faible
+  W -> W : Passe l'alerte à « Resolved »
+end
+
+== Résumé de l'alerte ==
+Op -> FE : Ouvre une alerte
+FE -> API : POST /api/alerts/ALT-…/brief
+API -> W : Alerte + détail de l'expédition
+API -> ENG : alertSummary(alerte, expédition)
+alt fournisseur IA disponible
+  ENG --> API : Résumé rédigé par le modèle rapide
+else mode Simulation
+  ENG --> API : Résumé généré localement
+end
+API --> FE : 200 OK {text}
+FE --> Op : Résumé affiché
+
+== Traitement ==
+Op -> FE : Acquitte ou résout l'alerte
+FE -> API : PATCH /api/alerts/ALT-… {status}
+API -> W : patchAlert(id, statut)
+alt alerte inconnue
+  API --> FE : 404 Not Found
+else alerte trouvée
+  W -> W : Met à jour statut et date,\nalertsVersion++ (jamais de retour depuis « Resolved »)
+  API --> FE : 200 OK
+  FE --> Op : Liste et compteur mis à jour
+end
+@enduml

@@ -1,0 +1,131 @@
+\chapter{Mise en \oe{}uvre et captures d'écran}
+\label{chap:mise_en_oeuvre}
+
+\section{Introduction}
+
+Ce chapitre présente, à travers des captures d'écran de l'application, le
+fonctionnement de la plateforme en suivant le parcours d'un opérateur : tableau de
+bord, expéditions, détail et réacheminement, flotte, analyses, alertes et Copilot. Il
+présente ensuite les paramètres, le thème sombre et l'historique de versionnage du
+projet. Toutes les captures ont été réalisées sans clé d'API, en mode Simulation.
+
+\section{Tableau de bord}
+
+Le tableau de bord rassemble les quatre indicateurs clés du réseau -- nombre
+d'expéditions actives, taux de ponctualité, expéditions en retard et évolution par
+rapport au mois précédent --, la carte mondiale des 75 hubs, des 83 corridors et des
+cellules météorologiques, et l'état des principaux hubs. Chaque expédition est
+représentée sur la carte par une flèche orientée, colorée selon son niveau de risque ;
+un clic ouvre une fiche de synthèse. L'horloge de simulation et sa vitesse sont
+affichées en haut de l'écran.
+
+\capture{dashboard.png}{Tableau de bord : indicateurs clés et carte du réseau}{fig:dashboard}
+
+\section{Liste des expéditions}
+
+La page des expéditions présente toutes les expéditions en cours, avec leur corridor,
+leur mode, leur statut et leur probabilité de retard. Elle peut être filtrée par texte
+ou par hub, et paginée.
+
+\capture{shipments.png}{Liste des expéditions et de leur probabilité de retard}{fig:shipments}
+
+\section{Détail d'une expédition}
+
+Le panneau de détail d'une expédition présente le retard prévu, la probabilité de
+retard, les principaux facteurs de retard issus de l'explication par ablation et les
+conditions actuelles (congestion, météo, temps de séjour, douane).
+
+\capture{shipment_detail.png}{Détail d'une expédition : prédiction et facteurs de retard}{fig:shipment_detail}
+
+\section{Réacheminement}
+
+L'onglet \textit{Reroute} compare les cinq options pour l'expédition sélectionnée : gain
+de temps, coût, retard résiduel et probabilité de retard, avec leurs avantages et
+inconvénients. L'option recommandée selon la priorité choisie est signalée ; un
+commentaire de l'IA peut être demandé avant d'appliquer une option. Dans l'exemple
+ci-dessous, le corridor alternatif ramène le retard de 112 à 28 minutes pour un coût
+de 3\,480 dollars.
+
+\capture{shipment_reroute.png}{Options de réacheminement chiffrées d'une expédition}{fig:reroute}
+
+L'onglet \textit{Timeline} retrace les événements de l'expédition : départ,
+perturbations, retenues, décisions de réacheminement et confirmation d'arrivée.
+
+\capture{shipment_timeline.png}{Chronologie d'une expédition}{fig:timeline}
+
+\section{Flotte}
+
+La page de la flotte affiche la position des 135 moyens de transport sur la carte et
+leur liste. Le dossier d'un moyen de transport présente son trajet, sa vitesse comparée
+à la vitesse prévue, son niveau de carburant, la température du conteneur réfrigéré le
+cas échéant, les expéditions à bord et sa télémétrie brute, qui peut être expliquée par
+l'IA.
+
+\capture{fleet.png}{Suivi de la flotte}{fig:fleet}
+
+\capture{fleet_detail.png}{Dossier d'un moyen de transport et historique de vitesse}{fig:fleet_detail}
+
+\section{Analyses}
+
+La page des analyses commence par un briefing exécutif (points clés, perspectives,
+risques et actions recommandées), rédigé par l'IA ou calculé localement. Elle présente
+ensuite la ponctualité, le nombre de livraisons et de retards, le coût des retards,
+l'erreur du modèle en ligne, l'évolution de la ponctualité sur quatorze jours comparée
+au mois précédent, la répartition des causes de retard, la performance par mode et les
+corridors les plus coûteux.
+
+\capture{analytics.png}{Analyses de performance du réseau}{fig:analytics}
+
+\section{Alertes}
+
+La page des alertes liste les alertes ouvertes, acquittées et résolues, classées par
+gravité. Pour chaque alerte, l'opérateur peut obtenir un résumé de l'incident et de
+l'action à mener, ouvrir l'expédition concernée, puis acquitter ou résoudre l'alerte.
+Les nouvelles alertes apparaissent également sous forme de notifications.
+
+\capture{alerts.png}{Gestion des alertes}{fig:alerts}
+
+\section{Copilot}
+
+Le Copilot répond aux questions de l'opérateur en langage naturel. La capture montre le
+mode Simulation, sans clé d'API : à la question \og Which shipments are most at risk
+right now? \fg{}, il appelle l'outil \texttt{list\_shipments} -- affiché dans la
+conversation -- et liste les expéditions dont la probabilité de retard est la plus
+élevée. Un bandeau invite à enregistrer une clé pour utiliser un modèle de langage.
+
+\capture{copilot.png}{Copilot en mode Simulation}{fig:copilot}
+
+\section{Paramètres}
+
+La page des paramètres permet de régler la vitesse de la simulation, le modèle de
+prédiction, le seuil de retard et les seuils de risque, la priorité d'optimisation des
+réacheminements, les notifications, le fournisseur d'IA et ses clés, ainsi que le thème
+de l'interface. Elle permet aussi de réinitialiser la simulation.
+
+\capture{settings.png}{Paramètres de la plateforme}{fig:settings}
+
+\section{Thème sombre}
+
+L'interface est disponible en thème clair et en thème sombre ; le choix est mémorisé
+par le navigateur.
+
+\capture{dashboard_dark.png}{Tableau de bord en thème sombre}{fig:dark_dashboard}
+
+\capture{analytics_dark.png}{Analyses et briefing exécutif en thème sombre}{fig:dark_analytics}
+
+\section{Versionnage}
+
+Le code source du projet est versionné avec Git et hébergé sur GitHub, dans le dépôt
+\texttt{Fictus66/LogiTrack}. La figure~\ref{fig:github} présente l'historique des
+\textit{commits} de la branche principale.
+
+\capture{github_commits.png}{Historique des commits sur GitHub}{fig:github}
+
+\section{Conclusion}
+
+Ce chapitre a présenté la mise en \oe{}uvre de la plateforme à travers ses principales
+interfaces, du suivi du réseau jusqu'à l'aide à la décision. Toutes les
+fonctionnalités présentées ont été vérifiées sans clé d'API, en mode Simulation, dans
+les thèmes clair et sombre. L'intégration avec un fournisseur d'IA est couverte par les tests
+automatisés du Copilot, qui simulent les réponses en flux de DeepSeek et vérifient la
+transmission de la question, du contexte de l'écran et des appels d'outils.

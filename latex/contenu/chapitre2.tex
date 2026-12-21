@@ -1,0 +1,467 @@
+\chapter{Analyse des besoins et conception}
+\label{chap:analyse_conception}
+
+\section{Introduction}
+
+Ce chapitre présente le cahier des charges qui a cadré le projet ainsi que les exigences
+fonctionnelles et non fonctionnelles retenues pour la plateforme. Il détaille ensuite la
+modélisation du système : le diagramme de cas d'utilisation, la modélisation de la
+simulation et de la prédiction -- c\oe{}ur du projet --, le cycle de vie d'une
+expédition, le diagramme d'activité de l'opérateur, les diagrammes de séquence des
+principaux scénarios et le modèle de données.
+
+\section{Cahier des charges}
+
+Le cadrage du projet a été formalisé dans un cahier des charges validé en début de
+projet, définissant le contexte, les objectifs, les acteurs, le périmètre fonctionnel et
+non fonctionnel, l'architecture envisagée et le planning.
+
+\subsection{Acteurs}
+
+\begin{itemize}
+    \item \textbf{Opérateur logistique} : supervise le réseau, consulte les expéditions,
+    la flotte, les alertes et les analyses, applique des réacheminements et dialogue
+    avec le Copilot ;
+    \item \textbf{Responsable des opérations} : possède toutes les capacités de
+    l'opérateur et règle en plus la plateforme -- modèle de prédiction, seuils de
+    risque, priorité d'optimisation, vitesse de la simulation, clés d'IA ;
+    \item \textbf{Fournisseur d'IA} (système externe, optionnel) : Claude (Anthropic)
+    ou DeepSeek (via Token Harbor), sollicité pour le Copilot et les résumés ;
+    \item \textbf{Horloge de simulation} (acteur système) : fait avancer le monde
+    simulé à chaque rafraîchissement.
+\end{itemize}
+
+\subsection{Livrables attendus}
+
+\begin{itemize}
+    \item Cahier des charges et dossier de conception (diagrammes UML, modélisation de
+    la simulation et de la prédiction, maquettes) ;
+    \item Code source de l'application (interface, routes API, moteur de simulation,
+    scoreur et moteur IA), versionné sur GitHub ;
+    \item Script d'entraînement des modèles et artefacts exportés (arbres et cas de
+    parité) ;
+    \item Suite de tests automatisés, lanceur multiplateforme, rapport de projet et
+    présentation de soutenance.
+\end{itemize}
+
+\subsection{Contraintes}
+
+\begin{itemize}
+    \item Le projet est réalisé en équipe sur un semestre, en parallèle des
+    enseignements ;
+    \item Aucune donnée réelle de transporteur n'est accessible gratuitement : le réseau
+    et ses trajets sont donc \textbf{simulés}, de façon réaliste et reproductible ;
+    \item L'application doit fonctionner \textbf{hors ligne} et \textbf{sans clé
+    d'API} : polices, géométrie de la carte et modèles sont embarqués ;
+    \item Python ne doit être nécessaire que pour réentraîner les modèles, pas pour
+    exécuter l'application ;
+    \item Chaque prédiction et chaque recommandation doivent pouvoir être expliquées à
+    l'utilisateur et au jury.
+\end{itemize}
+
+\section{Exigences fonctionnelles}
+
+Les exigences fonctionnelles traduisent les besoins identifiés en fonctionnalités
+concrètes pour la plateforme. Elles sont classées en deux niveaux de priorité.
+
+\subsection{Fonctionnalités essentielles}
+
+\begin{itemize}
+    \item \textbf{Tableau de bord} : indicateurs clés (nombre d'expéditions, taux de
+    ponctualité, expéditions en retard, évolution sur un mois), carte mondiale
+    interactive du réseau et état des principaux hubs.
+    \item \textbf{Simulation} : faire avancer le réseau selon une horloge réglable
+    (1$\times$, 30$\times$, 120$\times$, 600$\times$), avec incidents, météo mobile,
+    retenues et arrivées.
+    \item \textbf{Prédiction} : retard prévu, probabilité de retard et niveau de risque
+    (\textit{On Time}, \textit{At Risk}, \textit{Delayed}) pour chaque expédition, avec
+    le modèle choisi (ensemble, LightGBM ou XGBoost).
+    \item \textbf{Détail d'une expédition} : facteurs de retard, conditions, chronologie
+    et options de réacheminement.
+    \item \textbf{Réacheminement} : comparer et appliquer l'une des cinq options, en
+    refusant toute application sur un devis devenu obsolète.
+    \item \textbf{Alertes} : création automatique, notification, acquittement et
+    résolution.
+\end{itemize}
+
+\subsection{Fonctionnalités complémentaires}
+
+\begin{itemize}
+    \item \textbf{Flotte} : position, vitesse, carburant, température des conteneurs
+    réfrigérés, historique de vitesse et télémétrie brute ;
+    \item \textbf{Analyses} : ponctualité sur 14 jours comparée au mois précédent,
+    causes des retards, performance par mode, corridors les plus coûteux, erreur du
+    modèle ;
+    \item \textbf{Copilot} conversationnel et \textbf{résumés IA} (briefing, alerte,
+    télémétrie, réacheminement), avec repli local ;
+    \item \textbf{Paramètres} : modèle, seuils, priorité d'optimisation, notifications,
+    clés d'IA et test de connexion, thème clair ou sombre, réinitialisation de la
+    simulation.
+\end{itemize}
+
+\section{Exigences non fonctionnelles}
+
+\begin{itemize}
+    \item \textbf{Explicabilité} : toute prédiction est accompagnée de ses principaux
+    facteurs, et toute option de réacheminement de son gain, de son coût et de son
+    risque résiduel.
+    \item \textbf{Reproductibilité} : le monde simulé est généré à partir de graines
+    aléatoires nommées ; deux démarrages produisent le même réseau et les mêmes
+    indicateurs initiaux.
+    \item \textbf{Fidélité des modèles} : l'exécution TypeScript des arbres doit
+    reproduire les prédictions natives de Python, vérifiées par des cas de parité.
+    \item \textbf{Performance} : un rafraîchissement complet (avance de l'horloge et
+    nouvelle prédiction de toutes les expéditions) doit tenir dans l'intervalle de
+    rafraîchissement de 1,5 seconde.
+    \item \textbf{Robustesse et sécurité} : toutes les entrées des routes API sont
+    validées par des schémas stricts ; les clés d'IA sont en écriture seule, conservées
+    uniquement en mémoire et jamais renvoyées au navigateur ; les actions modifiant
+    l'état ne sont exécutées par le Copilot que sur demande explicite.
+    \item \textbf{Ergonomie et maintenabilité} : interface responsive en thème clair et
+    sombre ; contrats d'API partagés entre client et serveur ; tests automatisés ;
+    lancement en une commande.
+\end{itemize}
+
+\section{Diagramme de cas d'utilisation}
+
+Le système distingue deux rôles humains. L'\textbf{opérateur logistique} supervise le
+réseau au quotidien ; le \textbf{responsable des opérations} hérite de ses cas
+d'utilisation (relation de généralisation) et règle en plus la plateforme. Deux acteurs
+non humains complètent le diagramme : le \textbf{fournisseur d'IA}, externe et
+optionnel, et l'\textbf{horloge de simulation}, qui fait avancer le monde.
+
+Les cas d'utilisation de l'opérateur sont regroupés en quatre ensembles. Dans
+\textit{Supervision}, le filtrage des expéditions par hub étend la consultation du
+tableau de bord. Dans \textit{Expéditions}, la consultation du détail inclut
+(relation \texttt{«include»}) l'explication des facteurs de retard ; la comparaison des
+options de réacheminement l'étend (relation \texttt{«extend»}), et l'application d'un
+réacheminement inclut cette comparaison. Dans \textit{Alertes}, l'acquittement et le
+résumé par l'IA étendent la consultation des alertes. \textit{Analyse et assistance}
+regroupe les analyses, le Copilot et le briefing opérationnel. La
+figure~\ref{fig:usecase} présente l'ensemble de ces cas d'utilisation.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[height=0.78\textheight]{figuresChapitres/use_case.png}
+    \caption{Diagramme de cas d'utilisation}
+    \label{fig:usecase}
+\end{figure}
+
+\section{Modélisation de la simulation et de la prédiction}
+\label{sec:modelisation}
+
+\subsection{Le monde simulé}
+
+Le réseau est représenté par un objet unique, le \textbf{monde} (\texttt{World}),
+conservé en mémoire côté serveur. Au démarrage, il crée :
+
+\begin{itemize}
+    \item \textbf{75 hubs} réels (Rotterdam, Singapour, Shanghai, Tanger Med, \ldots),
+    chacun avec un niveau de congestion, un temps de séjour, un débit et un impact
+    météo ;
+    \item \textbf{83 corridors} (48 maritimes, 19 aériens et 16 routiers), dont la
+    distance est calculée par la formule de haversine et majorée selon le mode ;
+    \item \textbf{135 moyens de transport} et \textbf{247 expéditions} en cours, à des
+    stades d'avancement variés ;
+    \item \textbf{6 cellules météorologiques} (jusqu'à 8), qui se déplacent et dont la
+    sévérité évolue ;
+    \item un \textbf{historique de livraisons} sur 63 jours, qui alimente les analyses.
+\end{itemize}
+
+Chaque tirage aléatoire provient d'un générateur pseudo-aléatoire à graine nommée
+(\texttt{hubs}, \texttt{lanes}, \texttt{cargo}, \texttt{weather}, \ldots) : le monde
+est donc identique d'un démarrage à l'autre, ce qui rend les tests et les
+démonstrations reproductibles.
+
+À chaque requête, le monde avance du temps réel écoulé multiplié par la vitesse de
+simulation, plafonné à cinq minutes réelles, par pas de dix minutes simulées. À chaque
+pas, il peut déclencher un \textbf{incident} sur un corridor ou un hub (congestion,
+trafic, retenue), déplacer la météo, faire progresser les expéditions et confirmer les
+arrivées au terminal. Les expéditions livrées sont archivées 36 heures après leur
+livraison et remplacées par de nouveaux trajets, si bien que le réseau reste toujours
+actif.
+
+\subsection{Les variables de prédiction}
+
+Pour chaque expédition en cours, le monde construit un vecteur de 21 variables, résumé
+au tableau~\ref{tab:variables}.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|p{3.6cm}|p{9.4cm}|}
+\hline
+\textbf{Groupe} & \textbf{Variables} \\
+\hline
+Trajet & mode, distance, durée prévue, avancement, temps restant, heure et jour de départ \\
+Planning & glissement de planning accumulé, fiabilité du transporteur \\
+Destination & congestion du hub, temps de séjour au terminal, file d'attente \\
+Environnement & sévérité météo, trafic du corridor, taux de retard historique du corridor, expositions cumulées à la météo et au trafic \\
+Marchandise & poids, conteneur réfrigéré, marchandises dangereuses, retenue en douane \\
+\hline
+\end{tabular}
+\caption{Les 21 variables utilisées par les modèles de prédiction}
+\label{tab:variables}
+\end{table}
+
+\subsection{Entraînement et exécution des modèles}
+
+La figure~\ref{fig:pipeline_ml} présente la chaîne complète, de l'entraînement à
+l'exécution. Hors ligne, le script Python génère 60\,000 trajets synthétiques à partir
+d'une graine fixe, calcule pour chacun un retard cible qui combine les facteurs du
+tableau~\ref{tab:variables} et un bruit propre à chaque mode, puis entraîne quatre
+modèles de 40 arbres de profondeur 4 (taux d'apprentissage 0,12) :
+
+\begin{itemize}
+    \item LightGBM et XGBoost en \textbf{régression}, qui prédisent le retard $\hat{d}$
+    en minutes ;
+    \item LightGBM et XGBoost en \textbf{classification}, qui prédisent la probabilité
+    $\hat{p}$ que le retard atteigne 60 minutes.
+\end{itemize}
+
+Les arbres sont exportés dans un fichier JSON compact, avec une valeur de base et le
+type de comparaison (\og inférieur ou égal \fg{} pour LightGBM, \og strictement
+inférieur \fg{} pour XGBoost). En ligne, le scoreur TypeScript parcourt chaque arbre
+jusqu'à une feuille et somme les valeurs obtenues ; pour une tête de classification, il
+applique ensuite la fonction sigmoïde. Avec le modèle \og ensemble \fg{}, les
+prédictions des deux familles sont moyennées :
+\[
+\hat{d} = \frac{\hat{d}_{\text{LGBM}} + \hat{d}_{\text{XGB}}}{2},
+\qquad
+\hat{p} = \frac{\sigma(s_{\text{LGBM}}) + \sigma(s_{\text{XGB}})}{2},
+\qquad \sigma(s) = \frac{1}{1+e^{-s}}.
+\]
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuresChapitres/pipeline_ml.png}
+    \caption{Chaîne d'entraînement, d'export et d'exécution des modèles}
+    \label{fig:pipeline_ml}
+\end{figure}
+
+\subsection{Niveau de risque et alertes}
+
+La probabilité $\hat{p}$ détermine le niveau de risque de l'expédition, à partir de deux
+seuils réglables (par défaut $s_r = 0{,}35$ et $s_d = 0{,}65$) :
+\[
+\text{risque} =
+\begin{cases}
+\textit{Delayed} & \text{si } \hat{p} \geq s_d,\\
+\textit{At Risk} & \text{si } s_r \leq \hat{p} < s_d,\\
+\textit{On Time} & \text{sinon.}
+\end{cases}
+\]
+Une alerte est créée dès qu'une expédition atteint le seuil $s_r$ ; sa gravité est
+\textit{critical} au-delà de 0,85, \textit{high} au-delà de $s_d$, et
+\textit{medium} sinon. Elle est résolue automatiquement lorsque l'expédition est livrée
+ou que sa probabilité redescend sous le seuil.
+
+\subsection{Explication des prédictions}
+
+L'explication par ablation compare le retard prévu $\hat{d}(x)$ au retard obtenu
+lorsqu'un facteur de risque $j$ est ramené à une valeur de référence $b_j$
+(par exemple aucune retenue en douane, une congestion de 20~\%, une fiabilité de
+97~\%) :
+\[
+c_j = \hat{d}(x) - \hat{d}(x_{j \leftarrow b_j}).
+\]
+Les six contributions $c_j$ les plus importantes en valeur absolue sont affichées dans
+le détail de l'expédition : un opérateur voit ainsi immédiatement que le retard
+provient, par exemple, du glissement de planning et de la file d'attente au terminal.
+
+\subsection{Options de réacheminement}
+
+Pour une expédition non livrée, le moteur de réacheminement évalue cinq actions :
+\textit{Hold course} (ne rien changer), \textit{Expedite} (traitement accéléré),
+\textit{Priority berth} (poste à quai prioritaire), \textit{Alternative gateway} (autre
+hub de destination proche) et \textit{Alternative corridor} (autre corridor). Chaque
+action $a$ est caractérisée par une fraction de récupération $f_a$, une capacité
+maximale $C_a$, un coût de base et un facteur de risque. Pour un retard prévu $d$, le
+gain de temps est :
+\[
+r_a = \min\bigl(d - d_{\min},\ \max(0,\ \min(C_a,\ f_a \cdot d) + \delta_a)\bigr),
+\]
+où $d_{\min}$ est le retard déjà inévitable à l'heure courante et $\delta_a$ un
+ajustement lié au trafic du hub de remplacement. Le retard résiduel vaut $d - r_a$, et
+le coût est pondéré selon le mode (aérien $\times 1{,}25$, maritime $\times 1$, routier
+$\times 0{,}63$).
+
+Les options sont ensuite classées selon la priorité d'optimisation choisie dans les
+paramètres -- \textbf{temps} (retard résiduel + coût/650), \textbf{coût} ou
+\textbf{risque} -- et la première option qui récupère au moins 15 minutes et au moins
+10~\% du retard est marquée \og recommandée \fg{}. Lorsqu'une option est appliquée, le
+retard résiduel est \textbf{verrouillé} : il ne sera plus modifié par les nouvelles
+prédictions jusqu'à la livraison.
+
+\subsection{Cycle de vie d'une expédition}
+
+La figure~\ref{fig:etats} présente les états successifs d'une expédition. Créée en
+transit (ou directement en attente si une perturbation sévère est en cours), elle peut
+être retenue par un incident puis relâchée. Lorsqu'elle atteint sa destination, elle
+attend la confirmation de la porte du terminal, qui fixe son retard réalisé. Un
+réacheminement la fait passer dans un état où le retard résiduel est verrouillé.
+Livrée, elle est archivée 36 heures plus tard.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth,height=0.7\textheight,keepaspectratio]{figuresChapitres/etats_expedition.png}
+    \caption{Diagramme d'états-transitions d'une expédition}
+    \label{fig:etats}
+\end{figure}
+
+\section{Diagrammes d'activité et de séquence}
+
+Les diagrammes de cette section décrivent le fonctionnement dynamique de la plateforme :
+le parcours d'ensemble de l'opérateur, puis, pour chaque scénario principal,
+l'enchaînement des échanges entre l'interface, les routes API, le monde simulé et les
+composants de prédiction et d'IA. Les messages sont numérotés dans l'ordre où ils se
+produisent, et les cadres \texttt{alt}, \texttt{opt} et \texttt{loop} représentent
+respectivement les alternatives (y compris les cas d'erreur), les étapes optionnelles et
+les répétitions.
+
+\subsection{Parcours de l'opérateur}
+
+Le diagramme d'activité de la figure~\ref{fig:activite} présente le parcours d'un
+opérateur. Depuis le tableau de bord, il est averti d'une nouvelle alerte ou trie les
+expéditions par probabilité de retard. Il ouvre l'expédition concernée, analyse le
+retard prévu et ses facteurs, puis, si le retard n'est pas acceptable, compare les
+options de réacheminement, éventuellement avec l'aide du Copilot, et applique celle
+qu'il retient. Il traite enfin l'alerte, et recommence tant que d'autres expéditions
+sont à risque.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuresChapitres/activite_operateur.png}
+    \caption{Diagramme d'activité : parcours de l'opérateur logistique}
+    \label{fig:activite}
+\end{figure}
+
+\subsection{Rafraîchissement et prédiction en continu}
+
+La figure~\ref{fig:seq_tick} décrit le c\oe{}ur du fonctionnement en temps réel.
+Toutes les 1,5 seconde, tant que l'onglet est visible, l'interface interroge la route
+\texttt{/api/tick} en lui transmettant la version des alertes qu'elle connaît. Le serveur
+fait avancer le monde, recalcule la prédiction de chaque expédition en cours et
+synchronise les alertes. La liste des alertes n'est renvoyée que si sa version a changé,
+ce qui allège les échanges ; les nouvelles alertes dont la gravité atteint le seuil
+choisi sont affichées sous forme de notification.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuresChapitres/seq_1_tick.png}
+    \caption{Diagramme de séquence : rafraîchissement du monde et prédiction}
+    \label{fig:seq_tick}
+\end{figure}
+
+\subsection{Consultation du détail d'une expédition}
+
+La figure~\ref{fig:seq_detail} présente l'ouverture du détail d'une expédition.
+L'identifiant est d'abord validé ; le monde calcule ensuite l'explication par ablation
+et le moteur de réacheminement chiffre et classe les cinq options. Les cas d'un
+identifiant invalide (400) ou d'une expédition inconnue (404) sont représentés.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuresChapitres/seq_2_detail_expedition.png}
+    \caption{Diagramme de séquence : consultation du détail d'une expédition}
+    \label{fig:seq_detail}
+\end{figure}
+
+\subsection{Application d'un réacheminement}
+
+La figure~\ref{fig:seq_reroute} détaille l'application d'un réacheminement. Comme la
+simulation continue d'avancer pendant que l'opérateur réfléchit, le devis affiché peut
+devenir obsolète. L'interface envoie donc le retard résiduel qu'elle a affiché ; le
+serveur recalcule les options et refuse la demande (409) si ce retard a changé, si
+l'expédition est déjà livrée ou verrouillée, ou si son heure d'arrivée est dépassée.
+L'interface recharge alors le détail pour présenter le nouveau devis.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuresChapitres/seq_3_reacheminement.png}
+    \caption{Diagramme de séquence : application d'un réacheminement}
+    \label{fig:seq_reroute}
+\end{figure}
+
+\subsection{Dialogue avec le Copilot}
+
+La figure~\ref{fig:seq_copilot} présente le dialogue avec le Copilot. La réponse est
+transmise en flux (NDJSON), ce qui permet d'afficher le texte au fil de l'eau ainsi que
+les outils appelés. Trois cas se présentent : avec une clé Token Harbor, le modèle
+DeepSeek n'a accès qu'aux outils en lecture ; avec une clé Anthropic, Claude dispose des
+dix outils, mais un réacheminement ou un changement de paramètre n'est exécuté que si la
+demande de l'utilisateur est explicite ; sans clé, le mode Simulation reconnaît
+l'intention de la question par des règles et rédige lui-même la réponse à partir des
+mêmes outils.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuresChapitres/seq_4_copilot.png}
+    \caption{Diagramme de séquence : dialogue avec le Copilot}
+    \label{fig:seq_copilot}
+\end{figure}
+
+\subsection{Gestion des alertes}
+
+La figure~\ref{fig:seq_alertes} montre le cycle de vie d'une alerte : création et
+résolution automatiques à chaque rafraîchissement, résumé rédigé par l'IA ou généré
+localement, puis acquittement ou résolution par l'opérateur. Une alerte résolue ne peut
+plus changer de statut.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuresChapitres/seq_5_alertes.png}
+    \caption{Diagramme de séquence : gestion des alertes}
+    \label{fig:seq_alertes}
+\end{figure}
+
+\subsection{Paramétrage de la plateforme}
+
+La figure~\ref{fig:seq_parametres} présente les actions du responsable des opérations.
+Un changement de paramètre est validé (bornes, cohérence des deux seuils), puis toutes
+les expéditions sont immédiatement re-prédites. Une clé d'IA est conservée en mémoire
+sans jamais être renvoyée ; son test envoie une invite fixe au modèle et ne renvoie
+qu'un message d'erreur générique en cas d'échec. La réinitialisation recrée le monde à
+partir des mêmes graines.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuresChapitres/seq_6_parametres.png}
+    \caption{Diagramme de séquence : paramétrage de la plateforme}
+    \label{fig:seq_parametres}
+\end{figure}
+
+\section{Modélisation des données}
+
+Les données sont conservées en mémoire dans le monde simulé, et leurs formats échangés
+avec l'interface sont définis une seule fois dans un fichier de contrats partagé entre
+le client et le serveur. La figure~\ref{fig:classes} présente les entités manipulées et
+leurs relations.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figuresChapitres/diagramme_classes.png}
+    \caption{Diagramme de classes du modèle de données}
+    \label{fig:classes}
+\end{figure}
+
+Le \textbf{monde}, unique, se compose des \textbf{hubs}, des \textbf{corridors}
+(\texttt{Lane}), des \textbf{cellules météo}, des \textbf{moyens de transport}
+(\texttt{Asset}), des \textbf{alertes} et de l'\textbf{historique des livraisons}.
+Chaque \textbf{trajet} interne (\texttt{Trip}) contient l'\textbf{expédition} visible
+par l'interface (\texttt{Shipment}) ainsi que les variables cachées utilisées par la
+prédiction (glissement, files d'attente, expositions). Une expédition emprunte un
+corridor, est portée par un moyen de transport, peut faire l'objet d'une alerte et
+propose jusqu'à cinq \textbf{options de réacheminement}. Le monde lit les
+\textbf{paramètres} et utilise le \textbf{scoreur}, qui agrège les quatre têtes de
+modèles (\texttt{TreeHead}).
+
+\section{Conclusion}
+
+Ce chapitre a présenté le cahier des charges, les exigences du projet et la conception du
+système. La modélisation a décrit le monde simulé, les 21 variables de prédiction, la
+chaîne d'entraînement et d'exécution des modèles, le calcul du niveau de risque, de
+l'explication et des options de réacheminement. Le diagramme d'états, le diagramme
+d'activité, les six diagrammes de séquence et le modèle de données traduisent ces choix
+en comportements, en échanges entre composants et en structures de données concrètes.

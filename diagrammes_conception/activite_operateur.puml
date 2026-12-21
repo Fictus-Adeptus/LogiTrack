@@ -1,0 +1,40 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ActivityBackgroundColor #F5F8FF
+skinparam ActivityBorderColor #4A6FA5
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+title Parcours de l'opérateur logistique
+
+start
+:Ouvrir Logitrack (tableau de bord);
+:Observer les KPI, la carte et les hubs;
+repeat
+  if (Nouvelle alerte reçue (notification) ?) then (oui)
+    :Ouvrir l'alerte;
+    :Lire le résumé de l'alerte;
+  else (non)
+    :Trier les expéditions par\nprobabilité de retard;
+  endif
+  :Ouvrir le détail de l'expédition;
+  :Analyser le retard prévu, la probabilité\net les facteurs de retard;
+  if (Retard acceptable ?) then (oui)
+    :Conserver l'itinéraire\n(« Hold course »);
+  else (non)
+    :Comparer les options de réacheminement\n(retard résiduel, coût, risque);
+    if (Besoin d'un avis ?) then (oui)
+      :Interroger le Copilot;
+    endif
+    :Appliquer l'option retenue;
+    if (Devis modifié entre-temps ?) then (oui)
+      :Recharger le détail (409)\net revoir l'option;
+    else (non)
+      :Retard résiduel verrouillé;
+    endif
+  endif
+  :Acquitter ou résoudre l'alerte;
+repeat while (Autres expéditions à risque ?) is (oui)
+->non;
+:Consulter les analyses\n(ponctualité, causes, coûts);
+stop
+@enduml

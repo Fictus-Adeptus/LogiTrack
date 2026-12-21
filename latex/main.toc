@@ -1,0 +1,124 @@
+\babel@toc {french}{}\relax 
+\contentsline {chapter}{Dédicace}{1}{chapter*.1}%
+\contentsline {chapter}{Remerciements}{2}{chapter*.2}%
+\contentsline {chapter}{Résumé}{3}{chapter*.3}%
+\contentsline {chapter}{Abstract}{4}{chapter*.4}%
+\contentsline {chapter}{Table des figures}{7}{chapter*.5}%
+\contentsline {chapter}{Liste des abréviations}{9}{chapter*.6}%
+\contentsline {chapter}{Introduction}{10}{chapter*.8}%
+\contentsline {chapter}{\numberline {1}Contexte général et étude de l'existant}{12}{chapter.1}%
+\contentsline {section}{\numberline {1}Introduction}{12}{section.1.1}%
+\contentsline {section}{\numberline {2}Cadre du projet}{12}{section.1.2}%
+\contentsline {subsection}{\numberline {2.1}L'établissement}{12}{subsection.1.2.1}%
+\contentsline {subsection}{\numberline {2.2}Le Projet de Fin d'Année}{12}{subsection.1.2.2}%
+\contentsline {subsection}{\numberline {2.3}L'équipe}{12}{subsection.1.2.3}%
+\contentsline {section}{\numberline {3}Contexte}{13}{section.1.3}%
+\contentsline {subsection}{\numberline {3.1}Le transport international de fret}{13}{subsection.1.3.1}%
+\contentsline {subsection}{\numberline {3.2}Les causes des retards}{13}{subsection.1.3.2}%
+\contentsline {subsection}{\numberline {3.3}La tour de contrôle logistique}{13}{subsection.1.3.3}%
+\contentsline {subsection}{\numberline {3.4}L'apport de l'apprentissage automatique et de l'IA générative}{13}{subsection.1.3.4}%
+\contentsline {section}{\numberline {4}Problématique}{14}{section.1.4}%
+\contentsline {paragraph}{1. Les retards sont découverts trop tard.}{14}{section*.9}%
+\contentsline {paragraph}{2. Les signaux sont dispersés.}{14}{section*.10}%
+\contentsline {paragraph}{3. Une prédiction non expliquée n'est pas exploitable.}{14}{section*.11}%
+\contentsline {paragraph}{4. Les options de réacheminement ne sont pas chiffrées.}{14}{section*.12}%
+\contentsline {section}{\numberline {5}Objectifs du projet}{14}{section.1.5}%
+\contentsline {section}{\numberline {6}Étude de l'existant}{15}{section.1.6}%
+\contentsline {subsection}{\numberline {6.1}Outils existants}{15}{subsection.1.6.1}%
+\contentsline {subsubsection}{Tableurs et suivi manuel}{15}{section*.13}%
+\contentsline {subsubsection}{Logiciels de gestion du transport (TMS)}{15}{section*.14}%
+\contentsline {subsubsection}{Plateformes de visibilité en temps réel}{15}{section*.15}%
+\contentsline {subsubsection}{Assistants conversationnels généralistes}{15}{section*.16}%
+\contentsline {subsubsection}{Synthèse des outils}{16}{section*.17}%
+\contentsline {subsection}{\numberline {6.2}Approches de prédiction des retards}{16}{subsection.1.6.2}%
+\contentsline {subsubsection}{Règles et seuils fixes}{16}{section*.19}%
+\contentsline {subsubsection}{Régression linéaire et logistique}{16}{section*.20}%
+\contentsline {subsubsection}{Arbres de décision boostés par gradient}{16}{section*.21}%
+\contentsline {subsubsection}{Réseaux de neurones profonds}{16}{section*.22}%
+\contentsline {subsubsection}{Synthèse des approches}{17}{section*.23}%
+\contentsline {subsection}{\numberline {6.3}Choix de l'approche}{17}{subsection.1.6.3}%
+\contentsline {section}{\numberline {7}Limites observées et apport du projet}{17}{section.1.7}%
+\contentsline {subsection}{\numberline {7.1}Limites observées}{17}{subsection.1.7.1}%
+\contentsline {subsection}{\numberline {7.2}Ce qu'apporte la solution proposée}{17}{subsection.1.7.2}%
+\contentsline {section}{\numberline {8}Analyse SWOT}{19}{section.1.8}%
+\contentsline {section}{\numberline {9}Méthodologie de travail}{19}{section.1.9}%
+\contentsline {section}{\numberline {10}Conclusion}{19}{section.1.10}%
+\contentsline {chapter}{\numberline {2}Analyse des besoins et conception}{20}{chapter.2}%
+\contentsline {section}{\numberline {1}Introduction}{20}{section.2.1}%
+\contentsline {section}{\numberline {2}Cahier des charges}{20}{section.2.2}%
+\contentsline {subsection}{\numberline {2.1}Acteurs}{20}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2}Livrables attendus}{20}{subsection.2.2.2}%
+\contentsline {subsection}{\numberline {2.3}Contraintes}{21}{subsection.2.2.3}%
+\contentsline {section}{\numberline {3}Exigences fonctionnelles}{21}{section.2.3}%
+\contentsline {subsection}{\numberline {3.1}Fonctionnalités essentielles}{21}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {3.2}Fonctionnalités complémentaires}{21}{subsection.2.3.2}%
+\contentsline {section}{\numberline {4}Exigences non fonctionnelles}{22}{section.2.4}%
+\contentsline {section}{\numberline {5}Diagramme de cas d'utilisation}{22}{section.2.5}%
+\contentsline {section}{\numberline {6}Modélisation de la simulation et de la prédiction}{24}{section.2.6}%
+\contentsline {subsection}{\numberline {6.1}Le monde simulé}{24}{subsection.2.6.1}%
+\contentsline {subsection}{\numberline {6.2}Les variables de prédiction}{24}{subsection.2.6.2}%
+\contentsline {subsection}{\numberline {6.3}Entraînement et exécution des modèles}{24}{subsection.2.6.3}%
+\contentsline {subsection}{\numberline {6.4}Niveau de risque et alertes}{25}{subsection.2.6.4}%
+\contentsline {subsection}{\numberline {6.5}Explication des prédictions}{25}{subsection.2.6.5}%
+\contentsline {subsection}{\numberline {6.6}Options de réacheminement}{27}{subsection.2.6.6}%
+\contentsline {subsection}{\numberline {6.7}Cycle de vie d'une expédition}{27}{subsection.2.6.7}%
+\contentsline {section}{\numberline {7}Diagrammes d'activité et de séquence}{29}{section.2.7}%
+\contentsline {subsection}{\numberline {7.1}Parcours de l'opérateur}{29}{subsection.2.7.1}%
+\contentsline {subsection}{\numberline {7.2}Rafraîchissement et prédiction en continu}{29}{subsection.2.7.2}%
+\contentsline {subsection}{\numberline {7.3}Consultation du détail d'une expédition}{29}{subsection.2.7.3}%
+\contentsline {subsection}{\numberline {7.4}Application d'un réacheminement}{29}{subsection.2.7.4}%
+\contentsline {subsection}{\numberline {7.5}Dialogue avec le Copilot}{33}{subsection.2.7.5}%
+\contentsline {subsection}{\numberline {7.6}Gestion des alertes}{33}{subsection.2.7.6}%
+\contentsline {subsection}{\numberline {7.7}Paramétrage de la plateforme}{33}{subsection.2.7.7}%
+\contentsline {section}{\numberline {8}Modélisation des données}{35}{section.2.8}%
+\contentsline {section}{\numberline {9}Conclusion}{37}{section.2.9}%
+\contentsline {chapter}{\numberline {3}Architecture technique et technologies}{38}{chapter.3}%
+\contentsline {section}{\numberline {1}Introduction}{38}{section.3.1}%
+\contentsline {section}{\numberline {2}Le moteur de simulation et de prédiction}{38}{section.3.2}%
+\contentsline {subsection}{\numberline {2.1}Organisation du code serveur}{38}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {2.2}Un état unique conservé en mémoire}{38}{subsection.3.2.2}%
+\contentsline {subsection}{\numberline {2.3}Avance de l'horloge}{38}{subsection.3.2.3}%
+\contentsline {subsection}{\numberline {2.4}Exécution des modèles en TypeScript}{40}{subsection.3.2.4}%
+\contentsline {subsection}{\numberline {2.5}Le moteur d'IA}{40}{subsection.3.2.5}%
+\contentsline {subsection}{\numberline {2.6}Évaluation}{40}{subsection.3.2.6}%
+\contentsline {subsubsection}{Protocole}{40}{section*.39}%
+\contentsline {subsubsection}{Résultats}{41}{section*.40}%
+\contentsline {section}{\numberline {3}Technologies utilisées}{41}{section.3.3}%
+\contentsline {subsection}{\numberline {3.1}Application web}{41}{subsection.3.3.1}%
+\contentsline {subsubsection}{Next.js}{41}{section*.42}%
+\contentsline {subsubsection}{React}{42}{section*.44}%
+\contentsline {subsubsection}{TypeScript}{42}{section*.46}%
+\contentsline {subsubsection}{Node.js}{42}{section*.48}%
+\contentsline {subsubsection}{Autres bibliothèques}{42}{section*.50}%
+\contentsline {subsection}{\numberline {3.2}Apprentissage automatique}{43}{subsection.3.3.2}%
+\contentsline {subsubsection}{Python}{43}{section*.51}%
+\contentsline {subsubsection}{LightGBM et XGBoost}{43}{section*.53}%
+\contentsline {subsection}{\numberline {3.3}Intelligence artificielle générative}{44}{subsection.3.3.3}%
+\contentsline {subsection}{\numberline {3.4}Tests et versionnage}{44}{subsection.3.3.4}%
+\contentsline {subsubsection}{Vitest}{44}{section*.56}%
+\contentsline {subsubsection}{Git}{44}{section*.57}%
+\contentsline {section}{\numberline {4}Architecture du système}{44}{section.3.4}%
+\contentsline {section}{\numberline {5}Planification du projet}{46}{section.3.5}%
+\contentsline {subsection}{\numberline {5.1}Diagramme de Gantt}{46}{subsection.3.5.1}%
+\contentsline {subsection}{\numberline {5.2}Organisation du travail (Kanban)}{46}{subsection.3.5.2}%
+\contentsline {subsection}{\numberline {5.3}Répartition des tâches}{47}{subsection.3.5.3}%
+\contentsline {section}{\numberline {6}Conclusion}{47}{section.3.6}%
+\contentsline {chapter}{\numberline {4}Mise en \oe {}uvre et captures d'écran}{48}{chapter.4}%
+\contentsline {section}{\numberline {1}Introduction}{48}{section.4.1}%
+\contentsline {section}{\numberline {2}Tableau de bord}{48}{section.4.2}%
+\contentsline {section}{\numberline {3}Liste des expéditions}{49}{section.4.3}%
+\contentsline {section}{\numberline {4}Détail d'une expédition}{50}{section.4.4}%
+\contentsline {section}{\numberline {5}Réacheminement}{51}{section.4.5}%
+\contentsline {section}{\numberline {6}Flotte}{53}{section.4.6}%
+\contentsline {section}{\numberline {7}Analyses}{54}{section.4.7}%
+\contentsline {section}{\numberline {8}Alertes}{55}{section.4.8}%
+\contentsline {section}{\numberline {9}Copilot}{56}{section.4.9}%
+\contentsline {section}{\numberline {10}Paramètres}{57}{section.4.10}%
+\contentsline {section}{\numberline {11}Thème sombre}{58}{section.4.11}%
+\contentsline {section}{\numberline {12}Versionnage}{60}{section.4.12}%
+\contentsline {section}{\numberline {13}Conclusion}{60}{section.4.13}%
+\contentsline {chapter}{Conclusion Générale}{61}{chapter*.77}%
+\contentsline {section}{\numberline {1}Bilan des réalisations}{61}{section.4.1}%
+\contentsline {section}{\numberline {2}Défis rencontrés et solutions apportées}{61}{section.4.2}%
+\contentsline {section}{\numberline {3}Compétences acquises et renforcées}{61}{section.4.3}%
+\contentsline {section}{\numberline {4}Perspectives d'évolution}{62}{section.4.4}%

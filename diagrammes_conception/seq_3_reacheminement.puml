@@ -1,0 +1,44 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+autonumber
+actor "Opérateur" as Op
+participant "Interface\n(React)" as FE
+participant "Route API\n/api/reroute" as API
+participant "Moteur de\nréacheminement" as RR
+participant "Monde simulé" as W
+
+Op -> FE : Choisit une option et confirme
+FE -> API : POST /api/reroute\n{shipmentId, optionId, expectedResidualDelay}
+API -> API : Valide le corps (zod, schéma strict)
+alt corps invalide
+  API --> FE : 400 Invalid request
+else corps valide
+  API -> W : advance()
+  API -> RR : applyReroute(monde, id, option, attendu)
+  RR -> W : getShipment(id) (options recalculées)
+  alt expédition livrée, déjà verrouillée ou arrivée dépassée
+    RR --> API : 409 Conflict
+  else devis modifié (retard résiduel ≠ attendu)
+    RR --> API : 409 « The reroute quote changed »
+  else devis toujours valable
+    opt option « passerelle » ou « corridor alternatif »
+      RR -> RR : Construit la voie de remplacement
+    end
+    RR -> W : applyLock(id, retard résiduel, probabilité, voie)
+    W -> W : Verrouille le retard résiduel,\nlève la retenue, ajoute à la chronologie
+    W -> W : refresh() (prévisions, alertes, flotte)
+    W --> RR : Détail mis à jour
+    RR --> API : Expédition
+  end
+  API --> FE : 200 OK ou erreur
+  alt erreur
+    FE -> API : GET /api/shipments/id (rechargement)
+    FE --> Op : Message d'erreur + nouveau devis
+  else succès
+    FE --> Op : Retard résiduel verrouillé affiché
+  end
+end
+@enduml

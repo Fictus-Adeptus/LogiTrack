@@ -1,0 +1,47 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+autonumber
+actor "Responsable\ndes opérations" as R
+participant "Interface\n(Paramètres)" as FE
+participant "Routes API\n/api/settings…" as API
+participant "Magasin de\nparamètres" as S
+participant "Monde simulé" as W
+participant "Token Harbor\n(externe)" as TH
+
+== Modifier un paramètre ==
+R -> FE : Change le modèle de prédiction\nou un seuil
+FE -> API : PATCH /api/settings {champ: valeur}
+API -> API : Valide (schéma strict, bornes)
+alt invalide ou seuil « à risque » > seuil « en retard »
+  API --> FE : 400 Bad Request
+else valide
+  API -> W : advance() avec les anciens paramètres
+  API -> S : Fusionne les valeurs
+  API -> W : refreshPrediction(paramètres)
+  W -> W : Re-score toutes les expéditions
+  API --> FE : 200 OK (paramètres)
+end
+
+== Enregistrer et tester une clé IA ==
+R -> FE : Saisit la clé API
+FE -> API : PUT /api/settings/key?provider=token-harbor
+API -> S : Stocke la clé en mémoire (jamais renvoyée)
+API --> FE : 200 OK (hasTokenHarborKey = true)
+R -> FE : « Test connection »
+FE -> API : POST /api/settings/key/test
+API -> TH : Invite fixe au modèle DeepSeek
+alt réponse valide
+  API --> FE : 200 OK
+else erreur (401, 429, réseau)
+  API --> FE : Message d'erreur sans détail fournisseur
+end
+
+== Réinitialiser la simulation ==
+R -> FE : Settings → Reset simulation (confirmation)
+FE -> API : POST /api/simulation/reset
+API -> W : resetWorld() (graines identiques)
+API --> FE : Nouvel état initial
+@enduml

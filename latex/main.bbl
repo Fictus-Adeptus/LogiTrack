@@ -1,0 +1,80 @@
+\begin{thebibliography}{10}
+
+\bibitem{Friedman2001}
+J.~H. Friedman, ``Greedy function approximation: A gradient boosting machine,''
+  {\em The Annals of Statistics}, vol.~29, no.~5, pp.~1189--1232, 2001.
+
+\bibitem{XGBoost}
+T.~Chen and C.~Guestrin, ``{XGBoost}: A scalable tree boosting system,'' in
+  {\em Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge
+  Discovery and Data Mining}, pp.~785--794, 2016.
+
+\bibitem{LightGBM}
+G.~Ke, Q.~Meng, T.~Finley, T.~Wang, W.~Chen, W.~Ma, Q.~Ye, and T.-Y. Liu,
+  ``{LightGBM}: A highly efficient gradient boosting decision tree,'' in {\em
+  Advances in Neural Information Processing Systems 30 (NIPS 2017)},
+  pp.~3146--3154, 2017.
+
+\bibitem{NextDocs}
+{Vercel}, ``Next.js -- documentation officielle.''
+  \url{https://nextjs.org/docs}, 2026.
+\newblock Consulté durant le projet.
+
+\bibitem{ReactDocs}
+{Meta Open Source}, ``React -- documentation officielle.''
+  \url{https://react.dev/}, 2026.
+\newblock Consulté durant le projet.
+
+\bibitem{TypeScriptDocs}
+{Microsoft}, ``Typescript -- documentation officielle.''
+  \url{https://www.typescriptlang.org/docs/}, 2026.
+\newblock Consulté durant le projet.
+
+\bibitem{NodeJsDocs}
+{OpenJS Foundation}, ``Documentation officielle node.js.''
+  \url{https://nodejs.org/en/docs}, 2026.
+\newblock Consulté durant le projet.
+
+\bibitem{TailwindDocs}
+{Tailwind Labs}, ``Tailwind css -- documentation officielle.''
+  \url{https://tailwindcss.com/docs}, 2026.
+\newblock Consulté durant le projet.
+
+\bibitem{RechartsDocs}
+{Recharts}, ``Recharts -- documentation officielle.''
+  \url{https://recharts.org/}, 2026.
+\newblock Consulté durant le projet.
+
+\bibitem{ZodDocs}
+{Zod}, ``Zod -- documentation officielle.'' \url{https://zod.dev/}, 2026.
+\newblock Consulté durant le projet.
+
+\bibitem{PythonDocs}
+{Python Software Foundation}, ``Documentation officielle python.''
+  \url{https://docs.python.org/3/}, 2026.
+\newblock Consulté durant le projet.
+
+\bibitem{ScikitLearn}
+F.~Pedregosa {\em et~al.}, ``Scikit-learn: Machine learning in {P}ython,'' {\em
+  Journal of Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+
+\bibitem{AnthropicDocs}
+{Anthropic}, ``Claude api -- documentation.'' \url{https://docs.claude.com/},
+  2026.
+\newblock Consulté durant le projet.
+
+\bibitem{TokenHarbor}
+{Token Harbor}, ``Token harbor -- api.'' \url{https://tokenharbor.ai}, 2026.
+\newblock Consulté durant le projet.
+
+\bibitem{VitestDocs}
+{Vitest}, ``Vitest -- documentation officielle.'' \url{https://vitest.dev/},
+  2026.
+\newblock Consulté durant le projet.
+
+\bibitem{GitDocs}
+{Git}, ``Git -- documentation officielle.'' \url{https://git-scm.com/doc},
+  2026.
+\newblock Consulté durant le projet.
+
+\end{thebibliography}

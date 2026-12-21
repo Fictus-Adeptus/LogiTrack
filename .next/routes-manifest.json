@@ -1,0 +1,186 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/api/alerts/[id]",
+      "regex": "^/api/alerts/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/alerts/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/alerts/[id]/brief",
+      "regex": "^/api/alerts/([^/]+?)/brief(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/alerts/(?<nxtPid>[^/]+?)/brief(?:/)?$"
+    },
+    {
+      "page": "/api/fleet/[id]",
+      "regex": "^/api/fleet/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/fleet/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/shipments/[id]",
+      "regex": "^/api/shipments/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/shipments/(?<nxtPid>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/api/ai/briefing",
+      "regex": "^/api/ai/briefing(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/ai/briefing(?:/)?$"
+    },
+    {
+      "page": "/api/ai/copilot",
+      "regex": "^/api/ai/copilot(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/ai/copilot(?:/)?$"
+    },
+    {
+      "page": "/api/ai/reroute",
+      "regex": "^/api/ai/reroute(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/ai/reroute(?:/)?$"
+    },
+    {
+      "page": "/api/ai/telemetry",
+      "regex": "^/api/ai/telemetry(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/ai/telemetry(?:/)?$"
+    },
+    {
+      "page": "/api/ai/usage",
+      "regex": "^/api/ai/usage(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/ai/usage(?:/)?$"
+    },
+    {
+      "page": "/api/analytics",
+      "regex": "^/api/analytics(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/analytics(?:/)?$"
+    },
+    {
+      "page": "/api/health",
+      "regex": "^/api/health(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/health(?:/)?$"
+    },
+    {
+      "page": "/api/reroute",
+      "regex": "^/api/reroute(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/reroute(?:/)?$"
+    },
+    {
+      "page": "/api/settings",
+      "regex": "^/api/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/settings(?:/)?$"
+    },
+    {
+      "page": "/api/settings/key",
+      "regex": "^/api/settings/key(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/settings/key(?:/)?$"
+    },
+    {
+      "page": "/api/settings/key/test",
+      "regex": "^/api/settings/key/test(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/settings/key/test(?:/)?$"
+    },
+    {
+      "page": "/api/simulation/reset",
+      "regex": "^/api/simulation/reset(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/simulation/reset(?:/)?$"
+    },
+    {
+      "page": "/api/state",
+      "regex": "^/api/state(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/state(?:/)?$"
+    },
+    {
+      "page": "/api/tick",
+      "regex": "^/api/tick(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/tick(?:/)?$"
+    },
+    {
+      "page": "/icon.svg",
+      "regex": "^/icon\\.svg(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/icon\\.svg(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

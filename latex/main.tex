@@ -1,0 +1,61 @@
+\documentclass{rapportCS}
+\input{preambule.tex}
+
+\title{Rapport de Projet de Fin d'Année}
+
+\begin{document}
+
+%----------- Informations du rapport ---------
+\input{./contenu/pageDeGarde.tex}
+
+%----------- Dédicace -------------------
+\input{./contenu/dedicace.tex}
+
+%----------- Remerciements -------------------
+\input{./contenu/remerciements.tex}
+
+%----------- Résumé / Abstract -------------------
+\input{./contenu/resume.tex}
+\input{./contenu/abstract.tex}
+
+%------------ Table des matières ----------------
+% \listoffigures normally opens with an internal \chapter*, which always
+% forces a fresh page (\clearpage) regardless of how much room is left on
+% the current one. Redefine it to use the same heading style without the
+% forced page break, so it simply continues wherever the table of contents
+% left off instead of stranding its last few lines on an otherwise-blank
+% page. (\listoftables is intentionally not used: with only two tables in
+% the whole report, a dedicated list would itself be a near-empty page --
+% both tables stay fully captioned, numbered and cross-referenced in the
+% text.)
+\makeatletter
+\renewcommand\listoffigures{%
+    \addvspace{2em}%
+    \@makeschapterhead{\listfigurename}%
+    \addcontentsline{toc}{chapter}{\listfigurename}%
+    \@mkboth{\MakeUppercase\listfigurename}{\MakeUppercase\listfigurename}%
+    \@starttoc{lof}%
+}
+\makeatother
+
+\tabledematieres
+\listoffigures
+
+\clearpage
+\input{./contenu/abreviations.tex}
+
+%------------ Corps du rapport ----------------
+\input{./contenu/introductionGenerale.tex}
+
+\input{./contenu/chapitre1.tex}
+\input{./contenu/chapitre2.tex}
+\input{./contenu/chapitre3.tex}
+\input{./contenu/chapitre4.tex}
+
+\input{./contenu/conclusionGenerale.tex}
+
+\nocite{*}
+\bibliographystyle{ieeetr}
+\bibliography{bibliography}
+
+\end{document}
