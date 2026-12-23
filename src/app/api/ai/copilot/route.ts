@@ -30,8 +30,8 @@ export async function POST(request: Request) {
       try {
         await copilot(input.messages, emit, signal, input.context)
         emit({ type: "done" })
-      } catch (error) {
-        emit({ type: "error", message: error instanceof Error ? error.message : "Copilot response failed" })
+      } catch {
+        emit({ type: "error", message: "Copilot could not complete the response. Please try again." })
       } finally {
         if (!cancellation.signal.aborted) controller.close()
       }

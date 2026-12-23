@@ -79,7 +79,10 @@ let ready = false
 for (let attempt = 0; attempt < 90 && !exited; attempt++) {
   try {
     const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(500) })
-    ready = response.ok && (await response.json()).status === "ok"
+    if (response.ok) {
+      const health = await response.json()
+      ready = health.status === "ok" && health.service === "Logitrack"
+    }
     if (ready) break
   } catch {}
   await new Promise((resolve) => setTimeout(resolve, 500))

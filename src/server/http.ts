@@ -8,13 +8,37 @@ export function problem(message: string, status: number) {
   return json({ error: message }, status)
 }
 
+export const maxJsonBodyBytes = 2 * 1024 * 1024
+
 export async function parseBody<T>(request: Request, schema: z.ZodType<T>): Promise<T | Response> {
+  if (Number(request.headers.get("content-length")) > maxJsonBodyBytes) {
+    return problem("Request body is too large", 413)
+  }
+  if (!request.body) return problem("Expected a JSON request body", 400)
+
+  const reader = request.body.getReader()
+  const decoder = new TextDecoder("utf-8", { fatal: true })
+  let size = 0
+  let body = ""
   try {
-    const parsed = schema.safeParse(await request.json())
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > maxJsonBodyBytes) {
+        await reader.cancel().catch(() => {})
+        return problem("Request body is too large", 413)
+      }
+      body += decoder.decode(value, { stream: true })
+    }
+    body += decoder.decode()
+    const parsed = schema.safeParse(JSON.parse(body))
     if (parsed.success) return parsed.data
     return json({ error: "Invalid request", details: z.flattenError(parsed.error) }, 400)
   } catch {
     return problem("Expected a JSON request body", 400)
+  } finally {
+    reader.releaseLock()
   }
 }
 

@@ -1,6 +1,32 @@
-# Logitrack
+# LogiTrack | Freight Operations Control Tower
 
-Logitrack is a local-first operations console for a simulated freight network. The dashboard, shipment and fleet tracking, analytics, alerts, and Copilot operate with seeded data and bundled assets. AI provider keys are optional.
+LogiTrack is a local-first freight operations prototype built with Next.js, React and TypeScript. It combines a simulated global network, disruption monitoring, delay prediction, rerouting decisions and an operations assistant in a single control tower.
+
+The network and training examples are synthetic. All model inference and the Simulation-mode assistant run locally with bundled artifacts. External AI providers are optional.
+
+## Quick start
+
+With Node.js 22 or 24 installed:
+
+```sh
+npm ci
+npm run launch
+```
+
+The launcher opens the application on an available loopback port and verifies its health. Windows users can also double-click `launch.bat`.
+
+## Engineering overview
+
+| Area | Implementation |
+| --- | --- |
+| Interface | React, Next.js App Router, TypeScript, Recharts, SVG map |
+| Operational data | Seeded freight world, simulated clock, weather and incidents |
+| Prediction | LightGBM and XGBoost trees exported to JSON and scored in TypeScript |
+| Decision support | Cost, residual delay and risk comparisons with a decision log |
+| Assistant | Local operational replies, optional Claude or Token Harbor streaming |
+| Quality checks | ESLint, TypeScript, Vitest and a production HTTP smoke test |
+
+See [architecture and model notes](docs/ENGINEERING.md) and [security and deployment boundaries](SECURITY.md).
 
 ## Key features
 
@@ -24,7 +50,7 @@ If a provider stalls, the assistant switches to a labeled local answer after fiv
 
 ## Run locally
 
-Install Node.js 20.9 or newer and run:
+Install Node.js 22 or 24 and run:
 
 ```sh
 npm run launch
@@ -39,19 +65,21 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. Use the speed controls to advance simulated time and **Settings → Reset simulation** to return to the seeded starting point. The server holds the world and settings in memory. Restarting the process creates a fresh world. Theme preference is saved by the browser.
+Open `http://127.0.0.1:3000`. Use the speed controls to advance simulated time and **Settings → Reset simulation** to return to the seeded starting point. The server holds the world and settings in memory. Restarting the process creates a fresh world. Theme preference is saved by the browser.
 
 ## Check a change
 
 ```sh
-npx tsc --noEmit
+npm run lint
+npm run typecheck
 npm test
 npm run build
+npm run smoke
 ```
 
 ## Prediction models and Copilot
 
-The TypeScript runtime scores shipments with bundled tree artifacts. Python is used only when retraining the models and regenerating parity fixtures. Install `numpy`, `scikit-learn`, `lightgbm`, and `xgboost` in a Python virtual environment, then run `python ml/train.py` from the repository root.
+The TypeScript runtime scores shipments with bundled tree artifacts. Python is used only when retraining the models and regenerating parity fixtures. Install `numpy`, `scikit-learn`, `lightgbm`, and `xgboost` in a Python virtual environment, then run `python ml/train.py` from the repository root. The training generator and parity fixtures do not establish accuracy on actual freight operations.
 
 To use Claude, enter an Anthropic API key in **Settings**. Claude receives the prompt and relevant simulated operational context. The key is write-only and lives in server memory.
 
