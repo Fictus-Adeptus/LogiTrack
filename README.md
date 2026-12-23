@@ -2,6 +2,14 @@
 
 Logitrack is a local-first operations console for a simulated freight network. The dashboard, shipment and fleet tracking, analytics, alerts, and Copilot operate with seeded data and bundled assets. AI provider keys are optional.
 
+## Key features
+
+- **Beginner Mode** — enable the switch in the header to reveal contextual help buttons on the dashboard. Click a help icon to learn about KPIs, the freight map, the decision log, and AI predictions. Your preference is saved in the browser.
+- **Interactive alerts** — select the Open, Critical, Acknowledged, or Resolved summary cards to filter the alert list. Click an alert title or shipment ID to open the affected shipment's details. Acknowledge or resolve incidents and review their status.
+- **Disruption simulation** — select Simulate Disruption on the dashboard to create a weather ground stop and inspect its impact on a shipment.
+- **Rerouting and decision tracking** — compare the original route with alternatives, including arrival times, fees, and predicted delay. Apply a route and review the time recovered and cost in the dashboard decision log.
+- **Operations Copilot** — ask about delays, incidents, and routing decisions, or use the Ops update shortcut to draft a handoff. The local Simulation mode works without an AI provider key.
+
 ## 2-Minute Live Demo Script
 
 Before sharing, launch locally, select **Settings → Reset simulation**, return to **Dashboard** and set **1x**. Share the browser window in Teams. The local Copilot works without an API key.
