@@ -1,5 +1,6 @@
 "use client";
 
+import { BeginnerHelp } from "@/components/shell/BeginnerHelp";
 import { useId, type ReactNode } from "react";
 import {
   Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine,
@@ -39,7 +40,7 @@ export function PerformanceChart({ points }: { points: PerformancePoint[] }) {
   const id = useId().replaceAll(":", "");
   const hasData = points.some(({ current, previous }) => current || previous);
   return <section className="view-card chart-card">
-    <SectionTitle title="Delivery Performance" description="On-time delivery rate · monthly comparison" />
+    <SectionTitle title="Delivery Performance" description="On-time delivery rate · monthly comparison" action={<BeginnerHelp title="Delivery Performance">Compares the on-time delivery rate for this month with last month. A higher line indicates more reliable deliveries. Hover over the chart to see the values.</BeginnerHelp>} />
     <div className="chart-key"><span><i/>This month</span><span><i/>Last month</span></div>
     <div className="chart-container">
       {hasData ? <ResponsiveContainer width="100%" height="100%">
@@ -66,7 +67,7 @@ export function CausesChart({ traffic, weather, others }: { traffic: number; wea
   const total = traffic + weather + others;
   const entries = total ? causes : [{ name: "No delays recorded", value: 1, color: "var(--border-subtle)" }];
   return <section className="view-card chart-card">
-    <SectionTitle title="Delay Causes" description="Share of late deliveries by cause" />
+    <SectionTitle title="Delay Causes" description="Share of late deliveries by cause" action={<BeginnerHelp title="Delay Causes">Shows how late deliveries are divided among traffic, weather, and other causes. The center displays the total number of late deliveries, and the legend shows the share for each cause.</BeginnerHelp>} />
     <div className="donut-chart">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart><Pie data={entries} dataKey="value" nameKey="name" innerRadius="66%" outerRadius="92%" paddingAngle={total ? 4 : 0} cornerRadius={5} stroke="none" isAnimationActive={false}>

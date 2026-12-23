@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowUpRight, LocateFixed, Minus, Plus } from "lucide-react";
 import type { Hub, Lane, Mode, Risk, WeatherCell } from "@/shared/contracts";
 import { boundCamera, getLand, maxZoom, minZoom, project, unproject, wrapNear, type Point } from "./mapGeometry";
@@ -280,12 +280,16 @@ function coordinate(value: number, positive: string, negative: string) {
 }
 
 const modeLegend = [["Sea", "Sea freight"], ["Air", "Air freight"], ["Road", "Road freight"]] as const;
-const riskLegend = [["On Time", "On time"], ["At Risk", "At risk"], ["Delayed", "Delayed"]] as const;
+const riskLegend = [["On Time", "On Track"], ["At Risk", "At Risk"], ["Delayed", "Critical"]] as const;
 
 export function WorldMap({
   hubs, lanes, markers = markersEmpty, weather = weatherEmpty, legend = "risk", selectedHubId, selectedMarkerId,
   onSelectHub, onSelectMarker, className = "", compact = false,
 }: WorldMapProps) {
+  const drawSegments = useMemo(() => lanes.flatMap((lane) => lane.viaId ? [
+    { ...lane, destinationId: lane.viaId },
+    { ...lane, originId: lane.viaId },
+  ] : [lane]), [lanes]);
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const calloutRef = useRef<HTMLDivElement>(null);
@@ -299,11 +303,11 @@ export function WorldMap({
   const [hoveredTarget, setHoveredTarget] = useState<Target | null>(null);
   const [cursor, setCursor] = useState(() => unproject(origin.x, origin.y));
   const hasCursor = useRef(false);
-  const current = useRef({ hubs, lanes, markers, weather, legend, selectedHubId, selectedMarkerId });
+  const current = useRef({ hubs, lanes: drawSegments, markers, weather, legend, selectedHubId, selectedMarkerId });
   const previousFocus = useRef<string | null>(null);
 
   useEffect(() => {
-    current.current = { hubs, lanes, markers, weather, legend, selectedHubId, selectedMarkerId };
+    current.current = { hubs, lanes: drawSegments, markers, weather, legend, selectedHubId, selectedMarkerId };
     const focus = selectedHubId || selectedMarkerId || null;
     if (!focus) {
       previousFocus.current = null;
@@ -314,7 +318,7 @@ export function WorldMap({
     previousFocus.current = focus;
     const point = project(target.lat, target.lon);
     destination.current = { x: wrapNear(point.x, camera.current.x), y: point.y, zoom: compact ? 2.7 : 3.25 };
-  }, [hubs, lanes, markers, weather, legend, selectedHubId, selectedMarkerId, compact]);
+  }, [hubs, drawSegments, markers, weather, legend, selectedHubId, selectedMarkerId, compact]);
 
   useEffect(() => {
     const element = frameRef.current;
@@ -566,7 +570,7 @@ export function WorldMap({
     {callout && <div ref={calloutRef} data-target={callout.id} className="map-hud map-callout">
       <span className="map-callout-status">
         <i style={{ background: callout.risk ? riskColors[callout.risk] : callout.mode ? modeColors[callout.mode] : "var(--brand)" }} />
-        {callout.risk || callout.mode || "Network hub"}
+        {riskLegend.find(([value]) => value === callout.risk)?.[1] || callout.mode || "Network hub"}
       </span>
       <strong>{callout.title}</strong>
       <span>{callout.detail}</span>

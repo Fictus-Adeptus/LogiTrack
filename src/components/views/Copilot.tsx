@@ -15,10 +15,9 @@ const CHAT_LIMIT = 8000;
 const HISTORY_LIMIT = 40;
 
 const suggestions = [
-  "Give me an overview of the freight network.",
-  "Which shipments are most at risk of delay?",
-  "What weather is affecting the network?",
-  "Which corridors have the highest cost of delay?",
+  { label: "Critical exposure", question: "What cargo value is exposed to critical delays and which incidents need attention?" },
+  { label: "Best reroute", question: "What is the best reroute to prioritize? Compare ETA, time recovered, fee, and late risk against holding course." },
+  { label: "Ops update", question: "Draft an operations update for leadership on current delays, unresolved incidents, and the latest routing decision." },
 ];
 
 function ToolEvents({ tools }: { tools: Tool[] }) {
@@ -40,7 +39,7 @@ export function Copilot({ focus, status }: { focus?: CopilotFocus; status?: Copi
   useEffect(() => { if (copilotOpen) scrollEnd.current?.scrollIntoView({ block: "end" }); }, [messages, copilotOpen]);
 
   async function send(content: string) {
-    if (!content.trim() || pending) return;
+    if (!content.trim() || pending || activeRequest.current) return;
     const controller = new AbortController();
     activeRequest.current = controller;
     setPending(true); setDraft(""); setFeedback("");
@@ -121,7 +120,6 @@ export function Copilot({ focus, status }: { focus?: CopilotFocus; status?: Copi
         {!messages.length ? <div className="copilot-welcome">
           <div className="prediction-icon"><Sparkles size={25}/></div>
           <h3>How can I help?</h3>
-          <div className="copilot-suggestions">{suggestions.map((question) => <button key={question} className="view-button" onClick={() => void send(question)}>{question}<ChevronRight size={15}/></button>)}</div>
         </div> : messages.map((message, index) => <div className="copilot-message" data-role={message.role} key={index}>
           {message.role === "assistant" && <div className="view-eyebrow"><Sparkles size={13}/> COPILOT</div>}
           <ToolEvents tools={message.tools}/>
@@ -130,6 +128,9 @@ export function Copilot({ focus, status }: { focus?: CopilotFocus; status?: Copi
         </div>)}
         {feedback && <p className="view-feedback" role="alert">{feedback}</p>}
         <div ref={scrollEnd}/>
+      </div>
+      <div className="view-actions" role="group" aria-label="Quick prompts">{suggestions.map(({ label, question }) =>
+        <button type="button" key={label} className="view-button" disabled={pending} onClick={() => void send(question)}>{label}</button>)}
       </div>
       <form className="copilot-composer" onSubmit={(event) => { event.preventDefault(); void send(draft); }}>
         <textarea maxLength={CHAT_LIMIT} aria-label="Message Copilot" placeholder="Send a message…" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => {

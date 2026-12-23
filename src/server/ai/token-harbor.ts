@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { withProviderDeadline } from "./deadline"
 import { toolDefinitions } from "./tools"
 
 export const tokenHarborModel = "deepseek-v4.1-flash:free"
@@ -74,34 +75,38 @@ export function tokenHarborErrorMessage(issue: unknown) {
 
 async function* completionFrames(key: string, payload: {
   messages: Message[]; max_tokens: number; tools?: typeof tools
-}, signal: AbortSignal, timeout: number) {
+}, signal: AbortSignal) {
   const response = await fetch(endpoint, {
     method: "POST", cache: "no-store", redirect: "error",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "text/event-stream" },
     body: JSON.stringify({ ...payload, model: tokenHarborModel, stream: true }),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
+    signal,
   })
+  signal.throwIfAborted()
   if (!response.ok || !response.body) {
     await response.body?.cancel().catch(() => {})
     throw new TokenHarborError(statusMessage(response.status))
   }
   for await (const part of sseFrames(response.body)) {
+    signal.throwIfAborted()
     if (part.error) throw new TokenHarborError("Token Harbor interrupted the response. Try again shortly.")
     yield part
   }
 }
 
 export async function testTokenHarborConnection(key: string, signal: AbortSignal) {
-  const messages: Turn[] = [{ role: "user", content: "Reply with OK to confirm this connection test." }]
-  let finished = false
-  let answered = false
-  for await (const part of completionFrames(key, { messages, max_tokens: 128 }, signal, 30_000)) {
-    const choice = part.choices[0]
-    finished ||= Boolean(choice?.finish_reason)
-    answered ||= Boolean(choice?.delta?.content?.trim())
-  }
-  if (!finished) throw new TokenHarborError("Token Harbor’s response ended early. Try again.")
-  if (!answered) throw new TokenHarborError("Token Harbor returned an empty answer. Try again.")
+  return withProviderDeadline(async (signal) => {
+    const messages: Turn[] = [{ role: "user", content: "Reply with OK to confirm this connection test." }]
+    let finished = false
+    let answered = false
+    for await (const part of completionFrames(key, { messages, max_tokens: 128 }, signal)) {
+      const choice = part.choices[0]
+      finished ||= Boolean(choice?.finish_reason)
+      answered ||= Boolean(choice?.delta?.content?.trim())
+    }
+    if (!finished) throw new TokenHarborError("Token Harbor’s response ended early. Try again.")
+    if (!answered) throw new TokenHarborError("Token Harbor returned an empty answer. Try again.")
+  }, signal)
 }
 
 export async function tokenHarborCopilot(options: {
@@ -117,7 +122,7 @@ export async function tokenHarborCopilot(options: {
     let reasoning = ""
     let finished = false
     let used = false
-    for await (const part of completionFrames(key, { messages, tools, max_tokens: maxTokens }, signal, 120_000)) {
+    for await (const part of completionFrames(key, { messages, tools, max_tokens: maxTokens }, signal)) {
       if (part.usage) {
         account(part.usage.prompt_tokens, part.usage.completion_tokens)
         used = true

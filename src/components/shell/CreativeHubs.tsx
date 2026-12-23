@@ -1,5 +1,6 @@
 "use client";
 
+import { BeginnerHelp } from "./BeginnerHelp";
 import { ArrowRight, ArrowUpRight, CloudLightning, Waves } from "lucide-react";
 import type { Hub, Lane, Mode, WeatherCell } from "@/shared/contracts";
 import { AnimatedNumber, Drawer, SpotlightCard } from "./Primitives";
@@ -96,7 +97,7 @@ export function CreativeHubs({ hubs, lanes = [], weather = [], selectedHubId, on
   const selected = hubs.find((hub) => hub.id === selectedHubId);
   return <section className="creative-hubs" aria-labelledby="creative-hubs-heading">
     <div className="creative-hubs-heading">
-      <div><p className="eyebrow">03 // CREATIVE HUBS</p><h2 id="creative-hubs-heading">Hub pulse</h2></div>
+      <h2 id="creative-hubs-heading">Hub pulse <BeginnerHelp title="Hub pulse">An overview of selected logistics hubs. The gauges show congestion levels and average dwell time. Open a hub to explore its activity.</BeginnerHelp></h2>
       <span className="creative-hubs-total"><Waves size={14} /> {hubs.length} hubs tracked</span>
     </div>
     <div className="creative-hubs-strip">
@@ -110,6 +111,7 @@ export function CreativeHubs({ hubs, lanes = [], weather = [], selectedHubId, on
             <span className="creative-hub-dwell"><span>Dwell</span><b>{Math.round(hub.dwell)} min</b></span>
             <span className="creative-hub-level" style={{ color: `color-mix(in srgb, ${level.color} 52%, var(--text-primary))` }}><i />{level.label}</span>
           </button>
+          <BeginnerHelp title={hub.name}>{`This hub is identified by the code ${hub.code}. The gauge shows its congestion level, and Dwell shows time spent at the hub in minutes. Open its dossier to explore connections and shipments.`}</BeginnerHelp>
         </SpotlightCard>;
       })}
     </div>

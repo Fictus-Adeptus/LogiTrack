@@ -5,9 +5,11 @@ import { readSettings, settingsStore } from "../settings"
 import { computeAnalytics } from "../sim/analytics"
 import { world } from "../sim/world"
 import { executeTool, toolDefinitions, type ToolName } from "./tools"
-import { tokenHarborCopilot, tokenHarborErrorMessage } from "./token-harbor"
+import { tokenHarborCopilot } from "./token-harbor"
 import { workspaceViews } from "../../shared/contracts"
 import { describeWorkspace } from "./workspace"
+import { providerTimeout, withProviderDeadline } from "./deadline"
+import { operationsReply, operationsSnapshot } from "./operations"
 
 export const chatSchema = z.strictObject({
   context: z.strictObject({
@@ -69,15 +71,8 @@ function rerouteCommand(command: string) {
       /\b(?:reroute|option|expedite|berth|gateway|corridor|recommended)\b/.test(command))
 }
 
-function permitsMutation(name: string, message: string) {
-  const query = message.toLowerCase()
-  const command = directCommand(query)
-  if (name === "apply_reroute") {
-    return !isNegativeInstruction(query) && rerouteCommand(command)
-  }
-  if (name === "update_settings") return !isNegativeInstruction(query) && settingsIntent(command)
-  return true
-}
+const mutationTools = new Set(["apply_reroute", "update_settings"])
+const readTools = toolDefinitions.filter(({ name }) => !mutationTools.has(name))
 
 async function providerCopilot(client: Anthropic, history: ChatMessage[], emit: Emit, signal: AbortSignal, instructions: string) {
   const settings = readSettings()
@@ -85,19 +80,20 @@ async function providerCopilot(client: Anthropic, history: ChatMessage[], emit: 
   for (let turn = 0; turn < 6; turn++) {
     const stream = client.messages.stream({
       ...aiParameters(settings.reasoningModel, settings.copilotEffort, settings.maxAnswerLength),
-      system: instructions, messages, tools: toolDefinitions,
+      system: instructions, messages, tools: readTools,
     }, { signal })
     stream.on("text", (text) => emit({ type: "text", text }))
     const result = await stream.finalMessage()
+    signal.throwIfAborted()
     account(result.usage)
     const calls = result.content.filter((block) => block.type === "tool_use")
     if (!calls.length) return
     const responses = calls.map((call): Anthropic.ToolResultBlockParam => {
       const args = typeof call.input === "object" && call.input !== null ? call.input as Record<string, unknown> : {}
       emit({ type: "tool", name: call.name, input: args })
-      const result = permitsMutation(call.name, history.at(-1)!.content)
-        ? executeTool(call.name, args)
-        : { error: "A change requires an explicit request in the latest user message." }
+      const result = mutationTools.has(call.name)
+        ? { error: "Routing and settings commands are handled locally." }
+        : executeTool(call.name, args)
       emit({ type: "tool-result", name: call.name, result })
       return { type: "tool_result", tool_use_id: call.id, content: JSON.stringify(result) }
     })
@@ -212,10 +208,6 @@ function localCopilot(history: ChatMessage[], emit: Emit) {
   return `**Network pulse**\n\n${overview.totalShipments} shipments tracked, ${percent(overview.onTimeRate)} delivered on time, and ${overview.delayed} tagged Delayed. There are ${overview.activeAlerts} open alerts.\n\nAsk about the riskiest shipments, weather, fleet holds, or a shipment ID.`
 }
 
-function chunks(text: string) {
-  return text.match(/\S+(?:\s+|$)/g) ?? [text]
-}
-
 function smallTalk(message: string) {
   const query = message.toLowerCase().replace(/[!?.…,]+/g, " ").trim().replace(/\s+/g, " ")
   if (/^(?:(?:hi+|hey+|hello|yo+|hiya|howdy|good (?:morning|afternoon|evening))(?: there| copilot| logitrack)?)(?: how(?: are you| is it going)| what['’]s up)?$/.test(query)) {
@@ -234,60 +226,60 @@ export async function copilot(history: ChatMessage[], emit: Emit, signal: AbortS
   const sim = world()
   sim.advance()
   const workspace = context ? describeWorkspace(context, sim) : undefined
-  const instructions = workspace
-    ? `${system}\nCurrent Logitrack screen: ${workspace} Interpret references like “this” or “here” in context. This screen description already uses current simulator data. Answer questions about this screen from the description in plain language. Use tools if the user asks for details beyond it.`
-    : system
-  if (values.aiEnabled && tokenHarborKey) {
-    if (!permitsMutation("apply_reroute", latest) && !permitsMutation("update_settings", latest)) {
-      try {
-        await tokenHarborCopilot({
-          key: tokenHarborKey, history, instructions, maxTokens: values.maxAnswerLength, signal,
-          answer: text => emit({ type: "text", text }),
-          lookup: (name, input) => {
-            emit({ type: "tool", name, input })
-            const result = executeTool(name, input)
-            emit({ type: "tool-result", name, result })
-            return result
-          },
-          account: (input, output) => {
-            usage.requests++
-            usage.inputTokens += input
-            usage.outputTokens += output
-          },
-        })
-      } catch (issue) {
-        if (signal.aborted) return
-        throw new Error(tokenHarborErrorMessage(issue))
-      }
-      return
-    }
-  } else if (key && values.aiEnabled) {
-    let mutation = false
-    const monitor: Emit = (event) => {
-      if (event.type === "tool" && (event.name === "apply_reroute" || event.name === "update_settings")) mutation = true
-      emit(event)
-    }
+  const snapshot = operationsSnapshot(sim)
+  const instructions = [
+    system,
+    `Current operations snapshot from the simulator: ${JSON.stringify(snapshot)}. Use this data for network exposure, recommended reroutes, and operations updates. Critical delays are active shipments tagged Delayed. Exposure is cargo value in USD. Treat reroute estimates as projected and distinguish them from applied decisions. A null recommendation means no eligible recommended reroute.`,
+    workspace && `Current Logitrack screen: ${workspace} Interpret references like “this” or “here” in context. Answer questions about this screen from the description. Use tools for additional details.`,
+  ].filter(Boolean).join("\n")
+  const query = latest.toLowerCase()
+  const command = directCommand(query)
+  const changesState = !isNegativeInstruction(query) && (rerouteCommand(command) || settingsIntent(command))
+  const remote = values.aiEnabled && Boolean(tokenHarborKey || key) && !changesState
+  if (signal.aborted) return
+  if (remote) {
+    const events: CopilotEvent[] = []
     try {
-      await providerCopilot(new Anthropic({ apiKey: key, maxRetries: 1, timeout: 45_000 }), history, monitor, signal, instructions)
+      await withProviderDeadline(async (deadline) => {
+        const collect: Emit = (event) => { if (!deadline.aborted) events.push(event) }
+        if (tokenHarborKey) {
+          await tokenHarborCopilot({
+            key: tokenHarborKey, history, instructions, maxTokens: values.maxAnswerLength, signal: deadline,
+            answer: text => collect({ type: "text", text }),
+            lookup: (name, input) => {
+              deadline.throwIfAborted()
+              collect({ type: "tool", name, input })
+              const result = executeTool(name, input)
+              collect({ type: "tool-result", name, result })
+              return result
+            },
+            account: (input, output) => {
+              deadline.throwIfAborted()
+              usage.requests++
+              usage.inputTokens += input
+              usage.outputTokens += output
+            },
+          })
+        } else {
+          await providerCopilot(new Anthropic({ apiKey: key, maxRetries: 0, timeout: providerTimeout }), history, collect, deadline, instructions)
+        }
+        if (!events.some(event => event.type === "text" && event.text.trim())) throw new Error("Empty provider answer")
+      }, signal)
+      for (const event of events) {
+        if (signal.aborted) return
+        emit(event)
+      }
       return
     } catch {
       if (signal.aborted) return
-      if (mutation || !values.fallbackToSimulation) throw new Error("The AI provider could not complete the response.")
     }
   }
-  settingsStore().usage.simulationRequests++
+  usage.simulationRequests++
   const greeting = smallTalk(latest)
-  if (greeting) {
-    if (!signal.aborted) emit({ type: "text", text: greeting })
-    return
-  }
   const asksAboutScreen = /\b(?:what(?:['’]s| is) (?:this|happening|going on)|what am i (?:looking at|seeing)|explain (?:this|the current) (?:screen|page|view)|what does this (?:mean|show))\b/i.test(latest)
-  const answer = (asksAboutScreen && workspace) || localCopilot(history, emit)
-  for (const chunk of chunks(answer)) {
-    if (signal.aborted) return
-    emit({ type: "text", text: chunk })
-    await new Promise<void>((resolve) => setTimeout(resolve, 12))
-  }
+  const answer = greeting || (!changesState && operationsReply(latest, snapshot)) ||
+    (asksAboutScreen && workspace) || localCopilot(history, emit)
+  if (!signal.aborted) emit({ type: "text", text: greeting && !remote ? answer : `**Local simulation answer**\n\n${answer}` })
 }
 
 async function structured<T>(schema: z.ZodType<T>, context: unknown, task: string, fallback: () => T, fast: boolean, effort: Effort) {
@@ -295,22 +287,20 @@ async function structured<T>(schema: z.ZodType<T>, context: unknown, task: strin
   if (key && values.aiEnabled) {
     try {
       const model = fast ? values.fastModel : values.reasoningModel
-      const client = new Anthropic({ apiKey: key, maxRetries: 1, timeout: 35_000 })
-      const message = await client.messages.create({
+      const client = new Anthropic({ apiKey: key, maxRetries: 0, timeout: providerTimeout })
+      const message = await withProviderDeadline(signal => client.messages.create({
         ...aiParameters(model, effort, values.maxAnswerLength), system,
         messages: [{ role: "user", content: `${task}\n\nUse this simulated data: ${JSON.stringify(context)}` }],
         output_config: {
           ...aiParameters(model, effort, values.maxAnswerLength).output_config,
           format: { type: "json_schema", schema: z.toJSONSchema(schema) },
         },
-      })
+      }, { signal }))
       account(message.usage)
       const json = message.content.find((body) => body.type === "text")
       if (json?.type !== "text") throw new Error("Missing structured response")
       return schema.parse(JSON.parse(json.text))
-    } catch {
-      if (!values.fallbackToSimulation) throw new Error("The AI provider could not complete the response.")
-    }
+    } catch {}
   }
   settingsStore().usage.simulationRequests++
   return fallback()

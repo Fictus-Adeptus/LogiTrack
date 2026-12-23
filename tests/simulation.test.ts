@@ -84,6 +84,87 @@ describe("seeded control tower", () => {
     expect(world.getShipment(active.id)?.delay).toBe(option.residualDelay)
   })
 
+  it("holds the priority air shipment through a refresh and records one applied decision", () => {
+    const world = new World(seedTime)
+    const opening = world.state()
+    const priority = [...opening.shipments].sort((a, b) => b.cargoValue - a.cargoValue)[0]
+    expect(priority).toMatchObject({ mode: "Air", risk: "On Time" })
+    const shipment = world.disrupt(settings)!
+    expect(shipment).toMatchObject({ id: priority.id, delay: 240, probability: 0.98, cause: "Weather", status: "On Hold" })
+    const alert = world.state().alerts!.find((item) => item.shipmentId === shipment.id && item.status === "Open")!
+    expect(alert.title).toContain("Weather ground stop")
+    expect(world.state().kpis.activeIncidents).toBe(opening.kpis.activeIncidents + 1)
+    world.advance(seedTime + MINUTE, settings)
+    world.refreshPrediction(settings)
+    expect(world.getShipment(shipment.id)?.delay).toBe(240)
+    expect(world.getShipment(shipment.id)?.timeline).toContainEqual(expect.objectContaining({ title: alert.title }))
+
+    const option = world.getShipment(shipment.id)!.reroutes.find((item) => item.id === "alternative-corridor")!
+    const recommendation = world.getShipment(shipment.id)!.reroutes.find((item) => item.recommended)!
+    expect(recommendation.residualDelay).toBeGreaterThanOrEqual(settings.delayThreshold)
+    expect(recommendation.probability).toBeGreaterThanOrEqual(0.5)
+    expect(option.route).not.toBe(shipment.corridor)
+    expect(applyReroute(world, shipment.id, option.id, settings, option.residualDelay + 1).status).toBe(409)
+    const result = applyReroute(world, shipment.id, option.id, settings, option.residualDelay)
+    expect(result.shipment).toMatchObject({
+      corridor: option.route, destinationId: shipment.destinationId, status: "In Transit", delay: option.residualDelay,
+    })
+    expect(world.getLane(result.shipment!.laneId).viaId).toBeDefined()
+    expect(world.state().alerts!.find((item) => item.id === alert.id)?.status).toBe("Resolved")
+    expect(applyReroute(world, shipment.id, option.id, settings).status).toBe(409)
+    const final = world.state()
+    expect(final.decisions).toEqual([{
+      at: final.clock, shipmentId: shipment.id, option: option.name, route: option.route,
+      recoveredMinutes: -option.arrivalDelta, cost: option.cost,
+    }])
+    const active = final.shipments.filter((item) => item.status !== "Delivered")
+    expect(final.kpis).toMatchObject({
+      activeShipments: active.length,
+      activeIncidents: final.alerts!.filter((item) => item.status !== "Resolved").length,
+      delayMinutes: active.reduce((sum, item) => sum + Math.max(0, item.delay), 0),
+      recoveredMinutes: -option.arrivalDelta,
+    })
+  })
+
+  it("lets an operator resolve a simulated ground stop from the alerts panel", () => {
+    const world = new World(seedTime)
+    const shipment = world.disrupt(settings)!
+    const alert = world.state().alerts!.find((item) => item.shipmentId === shipment.id && item.title.startsWith("Weather ground stop"))!
+    const originalVersion = world.state().alertsVersion
+    expect(world.patchAlert(alert.id, "Acknowledged", settings)?.status).toBe("Acknowledged")
+    expect(world.getShipment(shipment.id)?.status).toBe("On Hold")
+    expect(world.patchAlert(alert.id, "Resolved", settings)?.status).toBe("Resolved")
+    const resumed = world.getShipment(shipment.id)!
+    expect(resumed.status).toBe("In Transit")
+    expect(resumed.delay).not.toBe(240)
+    expect(world.trips.get(shipment.id)?.groundStop).toBeUndefined()
+    expect(resumed.timeline).toContainEqual(expect.objectContaining({
+      title: "Weather ground stop lifted", description: expect.stringContaining("Operator confirmed"),
+    }))
+    expect(world.state(originalVersion).alerts?.find((item) => item.id === alert.id)?.status).toBe("Resolved")
+    expect(world.state().decisions).toEqual([])
+    const version = world.state().alertsVersion
+    world.patchAlert(alert.id, "Resolved", settings)
+    world.advance(seedTime + MINUTE, settings)
+    expect(world.state().alertsVersion).toBe(version)
+    expect(world.state().alerts?.find((item) => item.id === alert.id)?.status).toBe("Resolved")
+  })
+
+  it("expires an unapplied ground stop and starts with empty decision history after reset", () => {
+    const world = new World(seedTime)
+    const shipment = world.disrupt(settings)!
+    const alert = world.state().alerts!.find((item) => item.shipmentId === shipment.id && item.status === "Open")!
+    world.advance(seedTime + 2 * MINUTE, { ...settings, speed: 120 })
+    expect(world.state().alerts!.find((item) => item.id === alert.id)?.status).toBe("Resolved")
+    expect(world.getShipment(shipment.id)?.timeline).toContainEqual(expect.objectContaining({ title: "Weather ground stop lifted" }))
+    expect(world.state().decisions).toEqual([])
+    const reset = new World(seedTime)
+    expect(reset.state().kpis.recoveredMinutes).toBe(0)
+    expect(reset.state().decisions).toEqual([])
+    for (const trip of reset.trips.values()) trip.row.status = "Delivered"
+    expect(reset.disrupt(settings)).toBeUndefined()
+  })
+
   it("caps offered recovery to timestamps at or after the simulation clock", () => {
     const world = new World(seedTime)
     const row = world.state().shipments.find((shipment) => shipment.delay >= 95)!

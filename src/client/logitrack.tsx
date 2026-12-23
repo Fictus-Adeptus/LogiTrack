@@ -2,10 +2,10 @@
 
 import {
   createContext, useCallback, useContext, useEffect, useRef, useState,
-  type PropsWithChildren,
+  useSyncExternalStore, type PropsWithChildren,
 } from "react";
 import type {
-  AlertStatus, Analytics, ApiKeyProvider, AssetDetail, Settings, Severity, ShipmentDetail, State, View,
+  Alert, AlertStatus, Analytics, ApiKeyProvider, AssetDetail, Settings, Severity, ShipmentDetail, State, View,
 } from "@/shared/contracts";
 
 export type { View } from "@/shared/contracts";
@@ -23,7 +23,29 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return response.status === 204 ? undefined as T : response.json();
 }
 
+const beginnerKey = "logitrack.beginnerMode";
+const beginnerEvent = "logitrack:beginner";
+let beginnerFallback = false;
+function getBeginnerMode() {
+  try { return localStorage.getItem(beginnerKey) === "true"; } catch { return beginnerFallback; }
+}
+function subscribeBeginnerMode(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(beginnerEvent, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(beginnerEvent, callback);
+  };
+}
+function setBeginnerMode(enabled: boolean) {
+  beginnerFallback = enabled;
+  try { localStorage.setItem(beginnerKey, String(enabled)); } catch {}
+  window.dispatchEvent(new Event(beginnerEvent));
+}
+
 interface ClientState {
+  beginnerMode: boolean;
+  setBeginnerMode: (enabled: boolean) => void;
   state: State | null;
   settings: Settings | null;
   analytics: Analytics | null;
@@ -46,6 +68,7 @@ interface ClientState {
   patchSettings: (changes: Partial<Settings>) => Promise<void>;
   setKey: (key: string | null, provider?: ApiKeyProvider) => Promise<void>;
   resetSimulation: () => Promise<void>;
+  simulateDisruption: () => Promise<void>;
   patchAlert: (id: string, status: AlertStatus) => Promise<void>;
   applyReroute: (shipmentId: string, optionId: string, expectedResidualDelay: number) => Promise<void>;
 }
@@ -53,6 +76,7 @@ interface ClientState {
 const Context = createContext<ClientState | null>(null);
 
 export function LogitrackProvider({ children }: PropsWithChildren) {
+  const beginnerMode = useSyncExternalStore(subscribeBeginnerMode, getBeginnerMode, () => false);
   const [state, setState] = useState<State | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
@@ -186,8 +210,15 @@ export function LogitrackProvider({ children }: PropsWithChildren) {
     await refresh();
   };
   const patchAlert = async (id: string, status: AlertStatus) => {
-    await api(`/alerts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+    const updated = await api<Alert>(`/alerts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
     await refresh();
+    if (updated.status !== status) throw new Error(`Alert status is ${updated.status}; requested ${status}.`);
+  };
+  const simulateDisruption = async () => {
+    const disrupted = await api<ShipmentDetail>("/simulation/disrupt", { method: "POST" });
+    setShipment(disrupted);
+    openShipment(disrupted.id);
+    void refresh().catch((issue: unknown) => setError(issue instanceof Error ? issue.message : "Could not refresh the network"));
   };
   const applyReroute = async (id: string, optionId: string, expectedResidualDelay: number) => {
     try {
@@ -203,10 +234,10 @@ export function LogitrackProvider({ children }: PropsWithChildren) {
 
   return (
     <Context.Provider value={{
-      state, settings, analytics, error, view, setView, shipmentId, assetId, hubId, openShipment, openAsset, openHub,
+      beginnerMode, setBeginnerMode, state, settings, analytics, error, view, setView, shipmentId, assetId, hubId, openShipment, openAsset, openHub,
       shipment: shipment?.id === shipmentId ? shipment : null,
       asset: asset?.id === assetId ? asset : null,
-      copilotOpen, setCopilotOpen, toasts, dismissToast, refresh, patchSettings, setKey, resetSimulation, patchAlert, applyReroute,
+      copilotOpen, setCopilotOpen, toasts, dismissToast, refresh, patchSettings, setKey, resetSimulation, patchAlert, applyReroute, simulateDisruption,
     }}>
       {children}
     </Context.Provider>

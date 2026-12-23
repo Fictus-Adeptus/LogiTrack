@@ -88,6 +88,32 @@ export function distanceBetween(a: Location, b: Location) {
   return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(chord)))
 }
 
+const carriers: Record<Mode, string[]> = {
+  Sea: ["Meridian Ocean", "Blue Falcon Lines", "Northern Star Shipping", "Ocean Bridge Freight"],
+  Air: ["Skybridge Cargo", "Aurora Air Freight", "Horizon Cargo", "Albatross Air"],
+  Road: ["Terra Logistics", "Atlas Trucking", "Transit Freight", "Continental Road Services"],
+}
+
+const cargo = [
+  { name: "Machine components", customer: "Aster Industries", dollarsPerKg: 22 }, { name: "Clinical supplies", customer: "Norden Medical", dollarsPerKg: 95 },
+  { name: "Consumer electronics", customer: "Pacific Assembly", dollarsPerKg: 115 }, { name: "Fresh produce", customer: "Zephyr Foods", dollarsPerKg: 4 },
+  { name: "Textile consignment", customer: "Origin Trading", dollarsPerKg: 12 }, { name: "Automotive parts", customer: "Helix Manufacturing", dollarsPerKg: 28 },
+  { name: "Industrial equipment", customer: "Morrow Group", dollarsPerKg: 43 }, { name: "Retail inventory", customer: "Fieldwork Retail", dollarsPerKg: 17 },
+]
+
+export function shipmentCommercials(mode: Mode, weight: number, index: number) {
+  const item = cargo[index % cargo.length]
+  const modePremium = { Sea: 0.85, Air: 1.55, Road: 1 }[mode]
+  const variation = 0.85 + (index * 37 % 31) / 100
+  const options = carriers[mode]
+  return {
+    name: item.name,
+    customer: item.customer,
+    carrier: options[(index + Math.floor(index / options.length)) % options.length],
+    cargoValue: Math.round(weight * item.dollarsPerKg * modePremium * variation / 100) * 100,
+  }
+}
+
 const corridors: Record<Mode, string> = {
   Sea: "RTM-SIN SIN-SHA SHA-LAX SHA-RTM SIN-DXB PUS-LAX NGB-LAX SZX-SEA QIN-YVR TJN-PUS KHH-OAK TYO-SEA OSA-PUS SGN-SIN LCH-PKL PKL-COL JKT-SIN MNL-HKG COL-JED BOM-DXB MUN-JED MAA-COL KHI-DXB JED-SUZ SUZ-PIR PIR-GIO GIO-VLC VLC-ALG ALG-TNG TNG-LEH LEH-ANR ANR-HAM HAM-FXT FXT-RTM RTM-JFK RTM-SAV DUR-CPT MBA-DUR LOS-TNG HOU-PTY MIA-CTG ZLO-LAX PTY-LIM CTG-SSZ SSZ-BUE SIN-SYD SYD-MEL MEL-AKL",
   Air: "FRA-LAX DXB-FRA SIN-FRA HKG-LAX SHA-FRA HKG-DXB DAC-DXB BOM-LHR JFK-LHR CDG-JFK ORD-FRA MEM-SEA ATL-DXB YYZ-FRA MEX-MAD LIM-MIA SYD-SIN TYO-LAX JKT-SYD",

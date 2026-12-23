@@ -2,6 +2,18 @@
 
 Logitrack is a local-first operations console for a simulated freight network. The dashboard, shipment and fleet tracking, analytics, alerts, and Copilot operate with seeded data and bundled assets. AI provider keys are optional.
 
+## 2-Minute Live Demo Script
+
+Before sharing, launch locally, select **Settings → Reset simulation**, return to **Dashboard** and set **1x**. Share the browser window in Teams. The local Copilot works without an API key.
+
+1. **0:00–0:20 · Dashboard** — “This is a simulated freight network. The on-time figure covers the last 30 days. The active incidents and projected delay describe what needs attention now.”
+2. **0:20–0:40 · Simulate Disruption** — “A weather ground stop has put this air shipment on hold. Here’s the value of the cargo exposed.” Point out the route and the new delay.
+3. **0:40–1:10 · Reroute** — Compare **Original**, **Option A** and **Option B**. Read the arrival times and fees from the cards. “Would you pay this premium to recover that much time?”
+4. **1:10–1:35 · Recommended → Apply Reroute** — Close the shipment drawer. Show **Time recovered** and the latest **Decision log** entry. “We can trace the decision, what it cost and how much time we expect to recover.”
+5. **1:35–2:00 · Copilot → Ops update** — Show the handoff and check the shipment ID against the log. “Which of your operational decisions would benefit most from this comparison?”
+
+If a provider stalls, the assistant switches to a labeled local answer after five seconds. Reset the simulation before another run.
+
 ## Run locally
 
 Install Node.js 20.9 or newer and run:

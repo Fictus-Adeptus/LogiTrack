@@ -1,12 +1,13 @@
 "use client";
 
 import {
-  Activity, ArrowUpRight, Bell, ChartNoAxesCombined, ChevronDown, Clock3,
+  Activity, ArrowUpRight, Bell, ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3,
   LayoutGrid, Menu, Moon, Package, Settings2, Ship, Sparkles, Sun, X,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ClockSpeed, CopilotStatus, Severity } from "@/shared/contracts";
 import { useTheme } from "./Theme";
+import { useLogitrack } from "@/client/logitrack";
 
 const destinations = [
   { view: "Dashboard", icon: LayoutGrid, subtitle: "Global freight control tower" },
@@ -58,6 +59,7 @@ function Brand() {
 export function Shell({
   view, onNavigate, clock, speed, onSpeedChange, openAlerts, aiStatus, onCopilot, toasts, onDismissToast, children,
 }: ShellProps) {
+  const { beginnerMode, setBeginnerMode } = useLogitrack();
   const [menuOpen, setMenuOpen] = useState(false);
   const scrollRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [view]);
@@ -106,6 +108,9 @@ export function Shell({
             </select>
             <ChevronDown size={12} aria-hidden="true" />
           </label>
+          <button type="button" className="beginner-toggle" role="switch" aria-label="Beginner Mode" aria-checked={beginnerMode} onClick={() => setBeginnerMode(!beginnerMode)} title="Beginner Mode — contextual dashboard help">
+            <CircleHelp size={16} aria-hidden="true"/><span>Beginner Mode</span><i aria-hidden="true"/>
+          </button>
           <button className="icon-button shell-theme-button" aria-label={resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={() => setMode(resolvedTheme === "dark" ? "light" : "dark")}>
             <Moon size={17} className="shell-moon" aria-hidden="true" /><Sun size={18} className="shell-sun" aria-hidden="true" />
           </button>

@@ -1,7 +1,7 @@
-import type { Alert, Asset, AssetDetail, Cause, Hub, Lane, Mode, Settings, Shipment, ShipmentDetail, State, WeatherCell } from "../../shared/contracts"
+import type { Alert, Asset, AssetDetail, Cause, Decision, Hub, Lane, Mode, RerouteOption, Settings, Shipment, ShipmentDetail, State, WeatherCell } from "../../shared/contracts"
 import { explain, score, type Features } from "../ml/scorer"
 import { readSettings } from "../settings"
-import { distanceBetween, hubCatalog, laneCatalog } from "./catalog"
+import { distanceBetween, hubCatalog, laneCatalog, shipmentCommercials } from "./catalog"
 import { clamp, namedRandom } from "./random"
 import { encodeTelemetry } from "./telemetry"
 import { rerouteOptions } from "./reroute"
@@ -12,14 +12,13 @@ const launch = Date.parse("2026-06-18T09:42:00.000Z")
 const modes: Mode[] = ["Sea", "Air", "Road"]
 const speed: Record<Mode, number> = { Sea: 41, Air: 840, Road: 73 }
 const flagship = ["RTM", "SIN", "SHA", "LAX", "DXB", "FRA"]
-const cargo = ["Machine components", "Clinical supplies", "Consumer electronics", "Fresh produce", "Textile consignment", "Automotive parts", "Industrial equipment", "Retail inventory"]
-const customers = ["Aster Industries", "Morrow Group", "Norden Medical", "Pacific Assembly", "Fieldwork Retail", "Helix Manufacturing", "Zephyr Foods", "Origin Trading"]
 
 interface Trip {
   row: Shipment; actualDgp: number; plannedDuration: number; slip: number; congestion: number; traffic: number;
   wx: number; weatherExposure: number; trafficExposure: number; reliability: number; corridorDelayRate: number;
   reefer: boolean; dangerousGoods: boolean; customs: boolean; queue: number; dwell: number; start: number; gateAt?: number; realizedDelay?: number;
   hold?: "anchor" | "traffic" | "customs"; holdUntil?: number; scoredAt: number; lastPrediction: number;
+  groundStop?: { until: number; alertId: string };
   contributions: Record<Cause, number>; timeline: ShipmentDetail["timeline"]
 }
 
@@ -49,6 +48,8 @@ export class World {
   private readonly archive = new Map<string, Trip>()
   private readonly assetsByOriginalLane = new Map<string, string[]>()
   readonly alertEntries = new Map<string, Alert>()
+  readonly decisions: Decision[] = []
+  private disruptionIndex = 0
   readonly deliveries: Delivery[] = []
   private lanesById = new Map<string, Lane>()
   private hubsById = new Map<string, Hub>()
@@ -76,6 +77,48 @@ export class World {
     for (let index = 0; index < 247; index++) this.createTrip(index)
     this.seedHistory()
     this.refresh(settings)
+    const priority = this.disruptionTarget(settings)
+    if (priority) priority.row.cargoValue = Math.max(...[...this.trips.values()].map(({ row }) => row.cargoValue)) + 25_000
+  }
+
+  private disruptionTarget(settings: Settings) {
+    const alerted = new Set([...this.alertEntries.values()].filter((alert) => alert.status !== "Resolved").map((alert) => alert.shipmentId))
+    return [...this.trips.values()].filter(({ row, gateAt }) =>
+      row.mode === "Air" && row.status === "In Transit" && row.risk === "On Time" && row.delay < settings.delayThreshold
+      && gateAt === undefined && row.residualLock === undefined && Date.parse(row.plannedArrival) > this.clock && !alerted.has(row.id),
+    ).sort((a, b) => b.row.cargoValue - a.row.cargoValue)[0]
+  }
+
+  disrupt(settings = readSettings()): ShipmentDetail | undefined {
+    const trip = this.disruptionTarget(settings)
+    if (!trip) return
+    const { row } = trip
+    const alertId = `ALT-${900_000_000 + this.disruptionIndex++}`
+    const at = iso(this.clock)
+    const title = `Weather ground stop · ${row.id}`
+    const description = `Severe weather at ${this.getHub(row.destinationId).name} suspended arrivals. Projected delay is 240 min.`
+    trip.groundStop = { alertId, until: this.clock + 240 * MINUTE }
+    trip.timeline.unshift({ at, title, description })
+    this.alertEntries.set(alertId, {
+      id: alertId, title, description, shipmentId: row.id, status: "Open", severity: "critical",
+      cause: "Weather", createdAt: at, updatedAt: at,
+    })
+    this.alertsVersion++
+    this.refresh(settings)
+    return this.getShipment(row.id, settings)
+  }
+
+  private closeGroundStop(trip: Trip) {
+    const groundStop = trip.groundStop
+    if (!groundStop) return
+    trip.groundStop = undefined
+    this.setAlertStatus(groundStop.alertId, "Resolved")
+  }
+
+  private liftGroundStop(trip: Trip, description: string) {
+    this.closeGroundStop(trip)
+    trip.row.status = "In Transit"
+    trip.timeline.unshift({ at: iso(this.clock), title: "Weather ground stop lifted", description })
   }
 
   getHub(id: string) {
@@ -131,12 +174,13 @@ export class World {
     const lateTail = draw() < (lane.mode === "Air" ? 0.047 : lane.mode === "Sea" ? 0.08 : 0.096)
     const tailDelay = 75 + 80 * draw()
     const actualDgp = noise + (lateTail ? tailDelay : 0)
+    const weight = Math.round(500 + random() * 28100)
     const row: Shipment = {
-      id, name: cargo[index % cargo.length], customer: customers[(index * 3) % customers.length],
+      id, ...shipmentCommercials(lane.mode, weight, index),
       laneId: lane.id, corridor: lane.name, mode: lane.mode, originId: origin.id, destinationId: destination.id,
       assetId, status: "In Transit", progress, departure: iso(start), plannedArrival: iso(start + plannedDuration * MINUTE),
       predictedArrival: iso(start + plannedDuration * MINUTE), delay: 0, probability: 0, risk: "On Time", cause,
-      lat: origin.lat, lon: origin.lon, heading: 0, weight: Math.round(500 + random() * 28100),
+      lat: origin.lat, lon: origin.lon, heading: 0, weight,
     }
     const trip: Trip = {
       row, start, plannedDuration, actualDgp, slip, congestion: destination.congestion, traffic: lane.traffic,
@@ -203,6 +247,10 @@ export class World {
         }
         continue
       }
+      if (trip.groundStop) {
+        if (this.clock < trip.groundStop.until) continue
+        this.liftGroundStop(trip, "The destination reopened for arrivals.")
+      }
       if (trip.holdUntil && this.clock < trip.holdUntil && trip.row.residualLock === undefined) continue
       if (trip.hold) {
         trip.timeline.unshift({ at: iso(this.clock), title: "Hold released", description: `Cleared from ${trip.hold} hold.` })
@@ -244,7 +292,7 @@ export class World {
     hub.congestion = clamp(hub.congestion * 0.76 + random() * 0.44)
     hub.dwell = Math.round(14 + 106 * hub.congestion)
     lane.traffic = clamp(lane.traffic * 0.72 + 0.31 * random())
-    const affected = [...this.trips.values()].filter((trip) => !trip.row.deliveredAt && trip.row.residualLock === undefined && trip.gateAt === undefined
+    const affected = [...this.trips.values()].filter((trip) => !trip.row.deliveredAt && trip.row.residualLock === undefined && trip.gateAt === undefined && !trip.groundStop
       && (trip.row.laneId === lane.id || trip.row.destinationId === hub.id))
     for (const trip of affected) {
       const cause: Cause = trip.wx > 0.45 ? "Weather" : random() < 0.68 ? "Traffic" : "Others"
@@ -321,9 +369,14 @@ export class World {
     trip.weatherExposure = clamp(trip.weatherExposure + trip.wx * hours / 32)
     trip.trafficExposure = clamp(trip.trafficExposure + trip.traffic * hours / 115)
     trip.scoredAt = this.clock
-    const prediction = score(this.features(trip), settings.predictionModel)
-    const lock = trip.row.residualLock
-    if (lock === undefined) {
+    if (trip.groundStop) {
+      trip.row.status = "On Hold"
+      trip.row.delay = 240
+      trip.row.probability = 0.98
+      trip.row.cause = "Weather"
+      trip.row.predictedArrival = iso(Date.parse(trip.row.plannedArrival) + 240 * MINUTE)
+    } else if (trip.row.residualLock === undefined) {
+      const prediction = score(this.features(trip), settings.predictionModel)
       trip.row.delay = Math.round(prediction.delay)
       trip.row.probability = settings.delayThreshold === 60 ? prediction.probability :
         clamp(prediction.probability + (60 - settings.delayThreshold) / 150)
@@ -368,6 +421,7 @@ export class World {
       const { row } = trip
       const id = `ALT-${row.id.slice(3)}`
       const existing = this.alertEntries.get(id)
+      if (trip.groundStop) continue
       if (row.status === "Delivered" || row.probability < settings.atRiskProbability) {
         if (existing && existing.status !== "Resolved") this.patchAlert(id, "Resolved")
         continue
@@ -391,7 +445,7 @@ export class World {
     }
   }
 
-  patchAlert(id: string, status: "Acknowledged" | "Resolved") {
+  private setAlertStatus(id: string, status: "Acknowledged" | "Resolved") {
     const entry = this.alertEntries.get(id)
     if (entry && entry.status !== status && entry.status !== "Resolved") {
       entry.status = status
@@ -399,6 +453,19 @@ export class World {
       this.alertsVersion++
     }
     return entry
+  }
+
+  patchAlert(id: string, status: "Acknowledged" | "Resolved", settings = readSettings()) {
+    const entry = this.alertEntries.get(id)
+    if (entry && entry.status !== "Resolved" && status === "Resolved") {
+      const trip = this.trips.get(entry.shipmentId)
+      if (trip?.groundStop?.alertId === id) {
+        this.liftGroundStop(trip, "Operator confirmed the simulated destination reopened for arrivals.")
+        this.refresh(settings)
+        return entry
+      }
+    }
+    return this.setAlertStatus(id, status)
   }
 
   private refreshFleet() {
@@ -450,12 +517,14 @@ export class World {
     }
   }
 
-  applyLock(id: string, residual: number, probability: number, name: string, settings: Settings, replacement?: Lane) {
+  applyLock(id: string, option: RerouteOption, settings: Settings, replacement?: Lane) {
     const trip = this.trips.get(id)!
+    const { residualDelay: residual, probability, name, route, arrivalDelta, cost } = option
+    this.closeGroundStop(trip)
+    this.decisions.unshift({ at: iso(this.clock), shipmentId: id, route, option: name, recoveredMinutes: Math.max(0, -arrivalDelta), cost })
     if (replacement) {
       this.addRerouteLane(replacement)
       trip.row.laneId = replacement.id
-      trip.row.destinationId = replacement.destinationId
       trip.row.corridor = replacement.name
     }
     trip.row.residualLock = residual
@@ -473,15 +542,26 @@ export class World {
 
   state(version?: number, settings = readSettings()): State {
     const shipments = [...this.trips.values()].map(({ row }) => row)
-    const assets: Asset[] = [...this.assets.values()].map(({ speedHistory: _history, telemetry: _telemetry, ...asset }) => asset)
+    const active = shipments.filter((row) => row.status !== "Delivered")
+    const assets: Asset[] = [...this.assets.values()].map((detail) => {
+      const { speedHistory, telemetry, ...asset } = detail
+      void speedHistory
+      void telemetry
+      return asset
+    })
     const current = this.deliveries.filter((item) => item.at > this.clock - 30 * DAY)
     const prior = this.deliveries.filter((item) => item.at <= this.clock - 30 * DAY && item.at > this.clock - 60 * DAY)
     const actualRate = (rows: Delivery[]) => rows.length ? rows.filter((row) => row.delay < settings.delayThreshold).length / rows.length : 0
     return {
       clock: iso(this.clock), speed: settings.speed, shipments, assets, hubs: this.hubs, lanes: this.lanes, weather: this.weather,
+      decisions: [...this.decisions],
       alertsVersion: this.alertsVersion, ...(version === this.alertsVersion ? {} : { alerts: [...this.alertEntries.values()].reverse() }),
       kpis: {
         totalShipments: shipments.length, onTimeRate: actualRate(current), delayed: shipments.filter((row) => row.risk === "Delayed").length,
+        activeShipments: active.length,
+        activeIncidents: [...this.alertEntries.values()].filter((alert) => alert.status !== "Resolved").length,
+        delayMinutes: active.reduce((minutes, row) => minutes + Math.max(0, row.delay), 0),
+        recoveredMinutes: this.decisions.reduce((minutes, decision) => minutes + decision.recoveredMinutes, 0),
         changeVsLastMonth: actualRate(current) - actualRate(prior),
       },
     }

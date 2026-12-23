@@ -23,7 +23,7 @@ export interface Hub extends Location {
   id: string; code: string; name: string; country: string; congestion: number; dwell: number; weatherImpact: number; throughput: number
 }
 export interface Lane {
-  id: string; originId: string; destinationId: string; mode: Mode; name: string; traffic: number; distance: number
+  id: string; originId: string; destinationId: string; viaId?: string; mode: Mode; name: string; traffic: number; distance: number
 }
 export interface WeatherCell extends Location {
   id: string; name: string; radius: number; severity: number
@@ -32,14 +32,14 @@ export interface Shipment extends Location {
   id: string; name: string; customer: string; laneId: string; corridor: string; mode: Mode; originId: string; destinationId: string;
   assetId: string; status: "In Transit" | "On Hold" | "Delivered"; progress: number; departure: string; plannedArrival: string;
   predictedArrival: string; delay: number; probability: number; risk: Risk; cause: Cause; heading: number; weight: number;
-  residualLock?: number; deliveredAt?: string
+  carrier: string; cargoValue: number; residualLock?: number; deliveredAt?: string
 }
 export interface ShipmentDetail extends Shipment {
   drivers: { name: string; value: number }[]; conditions: { name: string; value: string }[];
   timeline: { at: string; title: string; description: string }[]; reroutes: RerouteOption[]
 }
 export interface RerouteOption {
-  id: string; name: string; description: string; arrivalDelta: number; cost: number; residualDelay: number;
+  id: string; name: string; description: string; route: string; arrivalDelta: number; cost: number; residualDelay: number;
   probability: number; pros: string[]; cons: string[]; recommended: boolean
 }
 export interface Asset extends Location {
@@ -51,10 +51,16 @@ export interface Alert {
   id: string; title: string; description: string; status: AlertStatus; severity: Severity; shipmentId: string;
   cause: Cause; createdAt: string; updatedAt: string
 }
-export interface Kpis { totalShipments: number; onTimeRate: number; delayed: number; changeVsLastMonth: number }
+export interface Decision {
+  at: string; shipmentId: string; route: string; option: string; recoveredMinutes: number; cost: number
+}
+export interface Kpis {
+  totalShipments: number; onTimeRate: number; delayed: number; changeVsLastMonth: number;
+  activeShipments: number; activeIncidents: number; delayMinutes: number; recoveredMinutes: number
+}
 export interface State {
   clock: string; speed: ClockSpeed; shipments: Shipment[]; assets: Asset[]; hubs: Hub[]; lanes: Lane[];
-  weather: WeatherCell[]; alerts?: Alert[]; alertsVersion: number; kpis: Kpis
+  weather: WeatherCell[]; alerts?: Alert[]; alertsVersion: number; kpis: Kpis; decisions: Decision[]
 }
 export interface Settings {
   speed: ClockSpeed; aiEnabled: boolean; hasApiKey: boolean; hasTokenHarborKey: boolean; reasoningModel: AiModel; fastModel: AiModel;

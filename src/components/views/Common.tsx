@@ -1,7 +1,7 @@
 "use client";
 
 import { Anchor, Plane, Truck } from "lucide-react";
-import type { Mode } from "@/shared/contracts";
+import type { Mode, Risk } from "@/shared/contracts";
 
 export const modes = ["Sea", "Air", "Road"] as const;
 
@@ -10,8 +10,10 @@ export function ModeBadge({ mode }: { mode: Mode }) {
   return <span className="view-badge mode-badge" data-mode={mode}><Icon size={13}/>{mode}</span>;
 }
 
+export const riskLabels: Record<Risk, string> = { "On Time": "On Track", "At Risk": "At Risk", Delayed: "Critical" };
+
 export function StatusBadge({ value }: { value: string }) {
-  return <span className="view-badge status-badge" data-status={value}><i/>{value}</span>;
+  return <span className="view-badge status-badge" data-status={value}><i/>{riskLabels[value as Risk] ?? value}</span>;
 }
 
 export function Progress({ value, label }: { value: number; label: string }) {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GET as getCopilotStatus } from "../src/app/api/ai/copilot/route"
 import { POST as testConnection } from "../src/app/api/settings/key/test/route"
 import type { CopilotEvent } from "../src/shared/contracts"
-import { copilot } from "../src/server/ai/engine"
+import { briefing, copilot } from "../src/server/ai/engine"
 import { settingsStore } from "../src/server/settings"
 import { resetWorld, world } from "../src/server/sim/world"
 
@@ -27,6 +27,7 @@ afterEach(() => {
   settingsStore().key = initialAnthropicKey
   settingsStore().tokenHarborKey = initialTokenHarborKey
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 describe("Copilot provider setup", () => {
@@ -186,6 +187,8 @@ describe("conversational Copilot", () => {
     const { model, messages } = JSON.parse(request.mock.calls[0][1].body)
     expect(model).toBe("deepseek-v4.1-flash:free")
     expect(messages[0].content).toContain("Current Logitrack screen: You’re on **Fleet**")
+    expect(messages[0].content).toContain(`"activeShipments":${world().state().shipments.length}`)
+    expect(messages[0].content).toContain('"criticalCargoValueUsd":')
     expect(messages.slice(1)).toEqual(history)
     expect(events).toEqual([{ type: "text", text: "What would you like to explore?" }])
   })
@@ -214,12 +217,93 @@ describe("conversational Copilot", () => {
   })
 
 
-  it.each([401, 429])("reports a Token Harbor HTTP %i without silently switching providers", async (status) => {
+  it.each([401, 429])("falls back on Token Harbor HTTP %i without switching remote providers", async (status) => {
     settingsStore().values.aiEnabled = true
     settingsStore().tokenHarborKey = testKey
     const request = vi.fn().mockResolvedValue(new Response(null, { status }))
     vi.stubGlobal("fetch", request)
-    await expect(reply("Why is the sky blue?")).rejects.toThrow("Token Harbor")
+    const events = await reply("Why is the sky blue?", undefined, true)
+    expect(answer(events)).toContain("Local simulation answer")
     expect(request).toHaveBeenCalledTimes(1)
+  })
+})
+
+function answer(events: CopilotEvent[]) {
+  return events.map(event => event.type === "text" ? event.text : "").join("")
+}
+
+describe("executive operations prompts", () => {
+  it("reports actual shipment exposure and handles an empty incident queue", async () => {
+    const sim = world()
+    for (const id of sim.alertEntries.keys()) sim.patchAlert(id, "Resolved")
+    const delayed = sim.state().shipments.filter(row => row.status !== "Delivered" && row.risk === "Delayed")
+    const cargo = delayed.reduce((total, row) => total + row.cargoValue, 0)
+    const result = answer(await reply("What is the value of our delayed cargo?", undefined, true))
+    expect(result).toContain(`**${delayed.length}** critical delays`)
+    expect(result).toContain(`$${cargo.toLocaleString("en-US")} USD`)
+    expect(result).toContain("no unresolved incidents")
+  })
+
+  it("compares the top actionable hold and includes its decision after applying the recommendation", async () => {
+    const sim = world()
+    const shipment = sim.state().shipments
+      .filter(row => row.status === "On Hold" && sim.getShipment(row.id)?.reroutes.some(option => option.recommended))
+      .sort((a, b) => b.cargoValue - a.cargoValue)[0]
+    const option = sim.getShipment(shipment.id)!.reroutes.find(option => option.recommended)!
+    const result = answer(await reply("Which reroute should we prioritize?", undefined, true))
+    expect(result).toContain(shipment.id)
+    expect(result).toContain("Hold course")
+    expect(result).toContain(option.route)
+    expect(result).toContain(`${-option.arrivalDelta} min earlier`)
+    expect(result).toContain(`$${option.cost.toLocaleString("en-US")} fee`)
+    settingsStore().values.aiEnabled = true
+    settingsStore().key = testKey
+    const request = vi.fn()
+    vi.stubGlobal("fetch", request)
+    await reply(`Please apply the recommended reroute for ${shipment.id}.`, undefined, true)
+    expect(request).not.toHaveBeenCalled()
+    settingsStore().values.aiEnabled = false
+    const update = answer(await reply("Give leadership an operations briefing.", undefined, true))
+    expect(update).toContain(`Latest applied decision: **${shipment.id}**`)
+    expect(sim.state().decisions).toHaveLength(1)
+  })
+})
+
+describe("provider deadlines", () => {
+  it("discards partial DeepSeek output and returns the live snapshot after five seconds", async () => {
+    vi.useFakeTimers()
+    settingsStore().values.aiEnabled = true
+    settingsStore().values.fallbackToSimulation = false
+    settingsStore().tokenHarborKey = testKey
+    let providerStream!: ReadableStreamDefaultController<Uint8Array>
+    const request = vi.fn().mockResolvedValue(new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        providerStream = controller
+        controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(textFrame("discard this partial answer"))}\n\n`))
+      },
+    })))
+    vi.stubGlobal("fetch", request)
+    const result = reply("Critical exposure", undefined, true)
+    await vi.advanceTimersByTimeAsync(5000)
+    const text = answer(await result)
+    expect(text).toContain("Local simulation answer")
+    expect(text).toContain("critical delays")
+    expect(text).not.toContain("discard this partial answer")
+    expect(request.mock.calls[0][1].signal.aborted).toBe(true)
+    providerStream.close()
+  })
+
+  it("bounds a stalled Claude structured request even when fetch ignores cancellation", async () => {
+    vi.useFakeTimers()
+    settingsStore().values.aiEnabled = true
+    settingsStore().key = testKey
+    const request = vi.fn().mockImplementation(() => new Promise(() => {}))
+    vi.stubGlobal("fetch", request)
+    const result = briefing()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect((await result).headline).toContain("on-time delivery across the network")
+    expect(request).toHaveBeenCalledTimes(1)
+    const [url, init] = request.mock.calls[0]
+    expect((init?.signal ?? url.signal).aborted).toBe(true)
   })
 })
